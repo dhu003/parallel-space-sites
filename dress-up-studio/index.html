@@ -249,7 +249,7 @@ const HAIRC=[['#2a201b','Black-brown'],['#4a3226','Dark brown'],['#7a4a2e','Ches
 const SKINC=[['#f3e6e3','Porcelain'],['#ffffff','Fair'],['#f4e1d2','Light'],['#e2c1a4','Medium'],['#c99a76','Tan']];
 const FACES=[['','Natural'],['face_soft','Soft'],['face_sweet','Sweet'],['face_photo1','Photo match']];
 const FSL=[['eyes','Eye size','Smaller','Bigger'],['eyeshape','Eye shape','Narrow','Round'],['nose','Nose width','Slim','Wide'],['lips','Lips','Thin','Full'],['jaw','Jaw','V-line','Wide'],['cheeks','Cheeks','Slim','Full'],['smile','Expression','Neutral','Smile'],['brows','Eyebrow height','Lower','Higher']];
-const PORCELAIN=[1.0,1.06,1.16];   // pale, cool-pink photo skin: lifts the warm texture toward neutral porcelain (linear multipliers)
+const PORCELAIN=[1.0,1.02,1.04];   // pale, cool-pink photo skin: lifts the warm texture toward neutral porcelain (linear multipliers)
 const BGC=[['#d8d6d3','Studio grey'],['#e6dcf2','Lavender haze'],['#f6e6dc','Peach glow'],['#cfdcea','Sky blue'],['#f2f1ef','White'],['#ecd9d9','Blush'],['#2b2d33','Night']];
 const VIEWS=[['Top',20,4.6,1.4,0.6],['Front',0,1.05,5.0,0.82],['¾ view',35,1.15,5.0,0.82],['Side',90,1.05,5.0,0.82],['Back',180,1.15,5.0,0.82],['Face',15,1.6,1.2,1.56],['Low angle',20,0.12,4.2,0.95]];
 const DEF={top:'Top_Blouse',print:'plain',topC:'#ffffff',bottom:'Bottom_Tutu',botC:'#9aaeea',legs:'',legC:'#e9c7ae',shoes:'Shoes_clear',hair:'Hair_long01',hairC:'#2a201b',skinC:'#f3e6e3',bg:'#d8d6d3',pose:'Hand Behind Head',legLen:12,legW:1,waist:5,v15:1,fs:{brows:6},v62b:1,v63k:1};
@@ -1019,7 +1019,7 @@ function upgrade(n,m){
   if(n==='Body'){Object.assign(P,{roughness:0.56,sheen:0.35,sheenRoughness:0.6,specularIntensity:0.36});P.sheenColor.set('#ffe4e1');
     const dn=new THREE.TextureLoader().load('model/skin_detail_n.png');dn.wrapS=dn.wrapT=THREE.RepeatWrapping;dn.repeat.set(28,28);
     dn.anisotropy=4;P.normalMap=dn;P.normalScale=new THREE.Vector2(0.22,0.22);   // fine pores / micro relief
-    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.07;   // faint warmth in the shadows (light passing through skin)
+    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.10;   // faint warmth in the shadows (light passing through skin)
     P.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
       THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
       '{ float nl = dot( geometryNormal, directLight.direction ); vec3 sc = vec3( 0.45, 0.2, 0.14 );'+
