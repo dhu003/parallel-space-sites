@@ -249,7 +249,7 @@ const HAIRC=[['#2a201b','Black-brown'],['#4a3226','Dark brown'],['#7a4a2e','Ches
 const SKINC=[['#f3e6e3','Porcelain'],['#ffffff','Fair'],['#f4e1d2','Light'],['#e2c1a4','Medium'],['#c99a76','Tan']];
 const FACES=[['','Natural'],['face_soft','Soft'],['face_sweet','Sweet'],['face_photo1','Photo match']];
 const FSL=[['eyes','Eye size','Smaller','Bigger'],['eyeshape','Eye shape','Narrow','Round'],['nose','Nose width','Slim','Wide'],['lips','Lips','Thin','Full'],['jaw','Jaw','V-line','Wide'],['cheeks','Cheeks','Slim','Full'],['smile','Expression','Neutral','Smile'],['brows','Eyebrow height','Lower','Higher']];
-const PORCELAIN=[1.0,1.06,1.16];   // pale, cool-pink photo skin: lifts the warm texture toward neutral porcelain (linear multipliers)
+const PORCELAIN=[1.0,1.02,1.04];   // pale, cool-pink photo skin: lifts the warm texture toward neutral porcelain (linear multipliers)
 const BGC=[['#d8d6d3','Studio grey'],['#e6dcf2','Lavender haze'],['#f6e6dc','Peach glow'],['#cfdcea','Sky blue'],['#f2f1ef','White'],['#ecd9d9','Blush'],['#2b2d33','Night']];
 const VIEWS=[['Top',20,4.6,1.4,0.6],['Front',0,1.05,5.0,0.82],['¾ view',35,1.15,5.0,0.82],['Side',90,1.05,5.0,0.82],['Back',180,1.15,5.0,0.82],['Face',15,1.6,1.2,1.56],['Low angle',20,0.12,4.2,0.95]];
 const DEF={top:'Top_Blouse',print:'plain',topC:'#ffffff',bottom:'Bottom_Tutu',botC:'#9aaeea',legs:'',legC:'#e9c7ae',shoes:'Shoes_clear',hair:'Hair_long01',hairC:'#2a201b',skinC:'#f3e6e3',bg:'#d8d6d3',pose:'Hand Behind Head',legLen:12,legW:1,waist:5,v15:1,fs:{brows:6},v62b:1,v63k:1};
@@ -564,7 +564,7 @@ function hqComposer(){if(composer)return composer;
   const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));
   gtao=new GTAOPass(scene,camera,2,2);gtao.updateGtaoMaterial({radius:0.06,distanceExponent:1.4,thickness:1,scale:1.0,samples:16});
-  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.55;
+  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.35;
   // see-through pieces (hair cards, tutus, sheer tops) stay out of the shading pass so they don't smear
   const ro=gtao.renderOverride.bind(gtao);gtao.renderOverride=(r,m,t,c,a)=>{const hid=[];
     scene.traverse(o=>{if(o.isMesh&&o.visible){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(x=>x&&(x.transparent||x.alphaTest>0||x.alphaToCoverage))){o.visible=false;hid.push(o)}}});
@@ -770,7 +770,7 @@ function setColor(m,hex){if(m)m.color.set(hex)}
 // white one and a softer one tinted by the hair colour, plus strand-to-strand variation. The strand direction comes
 // from the cards' texture direction (root to tip), worked out per pixel, so no extra data is needed.
 const HAIRU={uHairSpec:{value:1}};
-function hairShader(P){Object.assign(P,{roughness:0.72,specularIntensity:0.12,sheen:0.2,sheenRoughness:0.5,envMapIntensity:0.45});P.sheenColor.set('#6a5244');
+function hairShader(P){Object.assign(P,{roughness:0.82,specularIntensity:0.08,sheen:0.2,sheenRoughness:0.5,envMapIntensity:0.18});P.sheenColor.set('#6a5244');
   P.onBeforeCompile=sh=>{Object.assign(sh.uniforms,HAIRU);sh.fragmentShader='uniform float uHairSpec;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
 #if defined( USE_MAP ) && NUM_DIR_LIGHTS > 0
 { vec3 hN=normalize(normal); vec3 hV=normalize(vViewPosition);
@@ -891,7 +891,8 @@ function figMorphs(){const v=(S.legW||0)/10;for(const m of morphMeshes){const d=
   if(d.fig_legs_slim!==undefined)inf[d.fig_legs_slim]=Math.max(0,-v);if(d.fig_legs_wide!==undefined)inf[d.fig_legs_wide]=Math.max(0,v);if(d.fig_waist_slim!==undefined)inf[d.fig_waist_slim]=(S.waist??7)/10;for(const [f] of FACES)if(f&&d[f]!==undefined)inf[d[f]]=S.face===f?1:0;for(const [a,f] of Object.entries(AVFACE))if(d[f]!==undefined)inf[d[f]]=(S.av||'mia')===a?1:0;
   const fs=S.fs||{};for(const [k] of FSL){const v=(fs[k]||0)/10,p=d['fs_'+k+'_p'],q=d['fs_'+k+'_n'];if(p!==undefined)inf[p]=Math.max(0,v);if(q!==undefined)inf[q]=Math.max(0,-v)}}}
 function setMorphs(e){for(const m of morphMeshes){const d=m.morphTargetDictionary,inf=m.morphTargetInfluences;inf.fill(0);if(d.__fix!==undefined)inf[d.__fix]=1;
-  if(prevPose!=null&&d[prevPose]!==undefined)inf[d[prevPose]]+=1-e;if(d[curPose]!==undefined)inf[d[curPose]]+=e}figMorphs()}
+  const sP=(n)=> (n==='Playful Kick'&&(m.name==='Body'||m===body)) ? 0.35 : 1;
+  if(prevPose!=null&&d[prevPose]!==undefined)inf[d[prevPose]]+=(1-e)*sP(prevPose);if(d[curPose]!==undefined)inf[d[curPose]]+=e*sP(curPose)}figMorphs()}
 function setPose(name,instant){const L=clips[name];if(!L)return;prevPose=instant?null:curPose;curPose=name;
   tween={t:instant?1:0,items:L.map(([n,k,v])=>[n,k,k==='q'?n.quaternion.clone():n.position.clone(),v])};}
 function stepPose(dt){if(!tween)return;tween.t=Math.min(1,tween.t+dt/0.55);const e=tween.t<1?1-Math.pow(1-tween.t,3):1;setMorphs(e);
@@ -1019,7 +1020,7 @@ function upgrade(n,m){
   if(n==='Body'){Object.assign(P,{roughness:0.56,sheen:0.35,sheenRoughness:0.6,specularIntensity:0.36});P.sheenColor.set('#ffe4e1');
     const dn=new THREE.TextureLoader().load('model/skin_detail_n.png');dn.wrapS=dn.wrapT=THREE.RepeatWrapping;dn.repeat.set(28,28);
     dn.anisotropy=4;P.normalMap=dn;P.normalScale=new THREE.Vector2(0.22,0.22);   // fine pores / micro relief
-    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.07;   // faint warmth in the shadows (light passing through skin)
+    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.10;   // faint warmth in the shadows (light passing through skin)
     P.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
       THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
       '{ float nl = dot( geometryNormal, directLight.direction ); vec3 sc = vec3( 0.45, 0.2, 0.14 );'+
@@ -1040,7 +1041,7 @@ function upgrade(n,m){
       'float hoseF=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),1.7);\n'+
       'diffuseColor.a=clamp(mix(diffuseColor.a*0.75,diffuseColor.a*1.75,hoseF),0.0,0.97);\n'+
       'outgoingLight*=mix(1.0,0.82,hoseF);\n#include <opaque_fragment>')};P.customProgramCacheKey=()=>'hose'}
-  else if(n==='Hair_long01'||n==='Hair_bangs'){hairShader(P)}   // strand cards: real hair highlights that run along each strand
+  else if(/Hair/.test(n)){hairShader(P)}   // all hair styles: strand highlights that run along each strand (was Long/Bangs only)
   else if(/Hair/.test(n)){Object.assign(P,{roughness:0.55,sheen:0.35,sheenRoughness:0.35,specularIntensity:0.35});P.sheenColor.set('#8a6a55')}
   else if(n==='Eyelashes'){P.color.set('#000000')}
   else return m;
