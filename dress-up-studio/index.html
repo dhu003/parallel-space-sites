@@ -209,6 +209,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -305,19 +306,23 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const pmrem=new THREE.PMREMGenerator(renderer);
-scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;   // fallback: never dark if the HDRI fails
 scene.environmentIntensity=0.7;
+// Real studio HDRI (Poly Haven Studio Small 08, CC0, 1K): soft low-contrast softbox light replaces the procedural room.
+new RGBELoader().setDataType(THREE.HalfFloatType).load('model/studio_small_08_1k.hdr',
+  t=>{t.mapping=THREE.EquirectangularReflectionMapping;scene.environment=pmrem.fromEquirectangular(t).texture;__d('hdri env ok')},
+  undefined,()=>__d('hdri env failed, keeping RoomEnvironment'));
 const camera=new THREE.PerspectiveCamera(30,1,0.05,50);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true; controls.minDistance=0.6; controls.maxDistance=9; controls.minPolarAngle=0.02; controls.maxPolarAngle=Math.PI*0.62;
 controls.target.set(0,0.95,0); camera.position.set(0,1,4.3);
 // warm late-afternoon daylight
-const key=new THREE.DirectionalLight(0xffeedd,2.7); key.position.set(2.4,4.2,3.4); key.castShadow=true;
+const key=new THREE.DirectionalLight(0xffeedd,2.2); key.position.set(2.4,4.2,3.4); key.castShadow=true;
 key.shadow.mapSize.set(4096,4096); Object.assign(key.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-2.2,near:0.5,far:14}); key.shadow.bias=-0.0004; key.shadow.normalBias=0.034; key.shadow.radius=4; key.shadow.intensity=0.62;
 scene.add(key);
-const rim=new THREE.DirectionalLight(0xdfe9ff,1.4); rim.position.set(-3,3.2,-3); scene.add(rim);
-const fill=new THREE.DirectionalLight(0xfff6ee,0.6); fill.position.set(-2.5,1.6,3); scene.add(fill);
-const hemi=new THREE.HemisphereLight(0xe4edff,0xd2c2b2,0.8);scene.add(hemi);
+const rim=new THREE.DirectionalLight(0xdfe9ff,1.1); rim.position.set(-3,3.2,-3); scene.add(rim);
+const fill=new THREE.DirectionalLight(0xfff6ee,0.5); fill.position.set(-2.5,1.6,3); scene.add(fill);
+const hemi=new THREE.HemisphereLight(0xe4edff,0xd2c2b2,0.6);scene.add(hemi);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.ShadowMaterial({opacity:0.22}));
 floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
 // visible floor that fades out into the backdrop at its edge (so low camera angles read as ground level)
@@ -1014,6 +1019,10 @@ async function loadGLB(){
   return out.buffer;
 }
 const morphMeshes=[];
+// Linen weave (Poly Haven Rough Linen, CC0, 1K): subtle surface relief on cotton tops/bottoms only, never on skin or hair.
+function fabricWeave(P){const load=(url,rep)=>{const t=new THREE.TextureLoader().load(url,()=>{P.needsUpdate=true});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;return t};
+  P.normalMap=load('model/fabric_linen_nor.jpg',2);P.normalScale=new THREE.Vector2(0.25,0.25);
+  P.roughnessMap=load('model/fabric_linen_rough.jpg',2);P.roughness=1.0}
 function upgrade(n,m){
   const P=new THREE.MeshPhysicalMaterial({map:m.map,normalMap:m.normalMap,normalScale:m.normalScale,color:m.color,
     roughness:m.roughness,metalness:0,side:m.side,alphaTest:m.alphaTest,transparent:m.transparent});
@@ -1032,8 +1041,8 @@ function upgrade(n,m){
   else if(n==='Eyes'){Object.assign(P,{roughness:0.35,clearcoat:1,clearcoatRoughness:0.03,ior:1.38})}   // wet cornea: crisp catch-lights
   else if(n==='Prop_Club'){P.metalness=m.metalness||0;P.roughness=m.roughness}
   else if(n==='Bottom_Plaid'){Object.assign(P,{roughness:0.8,sheen:0.4,sheenRoughness:0.6,side:THREE.DoubleSide});P.sheenColor.set('#ffffff')}
-  else if(n==='Top_Blouse'){Object.assign(P,{roughness:0.85,sheen:0.7,sheenRoughness:0.5});P.sheenColor.set('#ffffff')}
-  else if(/Top_|Bottom_/.test(n)){Object.assign(P,{sheen:0.35,sheenRoughness:0.7});P.sheenColor.set('#ffffff')}
+  else if(n==='Top_Blouse'){Object.assign(P,{roughness:0.85,sheen:0.7,sheenRoughness:0.5});P.sheenColor.set('#ffffff');fabricWeave(P)}
+  else if(/Top_|Bottom_/.test(n)){Object.assign(P,{sheen:0.35,sheenRoughness:0.7});P.sheenColor.set('#ffffff');fabricWeave(P)}
   else if(/^Bottom_Tutu/.test(n)){Object.assign(P,{roughness:0.8,sheen:1,sheenRoughness:0.4,side:THREE.DoubleSide,transparent:true,opacity:0.88,depthWrite:false});P.sheenColor.set('#ffffff')}
   else if(n==='Legwear_Hose'){Object.assign(P,{roughness:0.55,sheen:0.6,sheenRoughness:0.45,transparent:true,opacity:0.5,depthWrite:false});P.sheenColor.set('#fff4ee');P.map=null;
     // sheer hosiery: thin where the leg faces you, denser and a touch darker toward the edges
