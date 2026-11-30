@@ -149,6 +149,9 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
       <h2>Top colour <small id="topNote"></small></h2><div class="sws" id="s-top"></div>
       <h2>Bottom</h2><div class="opts" id="o-bottom"></div>
       <h2>Bottom colour</h2><div class="sws" id="s-bottom"></div>
+      <h2>Skirt height <small id="skNote"></small></h2><div id="skFit">
+        <label class="fig"><span>Height <small id="skUpV">0 cm</small></span><input id="skUp" type="range" min="-7.5" max="7.5" step="0.5" value="0" aria-label="Skirt height: wear it lower or higher"><span><small>Lower</small><small>Higher</small></span></label>
+        <button type="button" class="opt" id="skReset">Reset skirt height</button></div>
       <h2>Legwear <small>seamless, sheer</small></h2><div class="opts" id="o-legs"></div>
       <h2>Legwear colour</h2><div class="sws" id="s-legs"></div>
       <h2>Shoes</h2><div class="opts" id="o-shoes"></div>
@@ -221,10 +224,10 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 {
 const TOPS=[['Top_Blouse','White blouse'],['Top_CropTee','Crop tee'],['Top_Tee','T-shirt'],['Top_Blazer','Striped shirt']];
-const DRESSES=[['','No dress'],['Dress_Skater','Skater dress'],['Dress_Party','Party mini']];
-const DRESSPARTS={Dress_Skater:['Dress_Bodice','Bottom_DressSkirt'],Dress_Party:['Dress_PartyTop','Bottom_Mini']};   // a dress replaces both the top and the bottom
+const DRESSES=[['','No dress'],['Dress_Skater','Skater dress'],['Dress_Party','Party mini'],['Dress_Office','Office dress']];
+const DRESSPARTS={Dress_Skater:['Dress_Bodice','Bottom_DressSkirt'],Dress_Party:['Dress_PartyTop','Bottom_Mini'],Dress_Office:['Top_Blouse','Acc_Bow','Bottom_Flare']};   // a dress replaces both the top and the bottom
 const DRESSC=[['#1c1c22','Black'],['#22304f','Navy'],['#6b1f2e','Wine'],['#c7354a','Red'],['#e8b9c0','Blush'],['#f4f1ec','Ivory'],['#e8cfa8','Champagne'],['#c9b3e0','Lilac'],['#c3c9d1','Silver']];
-const BOTTOMS=[['Bottom_Maxi','Maxi skirt'],['Bottom_Mini','Mini skirt'],['Bottom_Plaid','Red plaid skirt'],['Bottom_Tutu','Ballet tutu'],['Bottom_TutuSmall','Small tutu'],['Bottom_Shorts','Denim shorts'],['Bottom_Jeans','Skinny jeans'],['Bottom_Skirt','Pencil skirt'],['Bottom_Leggings','Leggings'],['Bottom_Tights','Seamless tights']];
+const BOTTOMS=[['Bottom_Maxi','Maxi skirt'],['Bottom_Mini','Mini skirt'],['Bottom_Plaid','Red plaid skirt'],['Bottom_Flare','Flared skirt'],['Bottom_Tutu','Ballet tutu'],['Bottom_TutuSmall','Small tutu'],['Bottom_Shorts','Denim shorts'],['Bottom_Jeans','Skinny jeans'],['Bottom_Skirt','Pencil skirt'],['Bottom_Leggings','Leggings'],['Bottom_Tights','Seamless tights']];
 const LEGS=[['','None'],['Legwear_Hose','Pantyhose']];
 const LEGC=[['#e9c7ae','Nude'],['#f6f5f2','White'],['#2a2a2e','Black']];
 const SHOEC=[['orig','Original'],['#18181a','Black'],['#f4f2ee','White'],['#c8102e','Red'],['#f2b8c6','Pink'],['#d9b99b','Nude'],['#7a4a2e','Brown'],['#25335a','Navy'],['#c9a227','Gold']];
@@ -729,7 +732,9 @@ function pickAv(id){const cur=S.av||'mia';if(id===cur)return;S.looks=Object.assi
 function renderUI(){
   opts('o-av',AVATARS,S.av||'mia',pickAv);
   opts('o-style',STYLES,S.style||'natural',v=>{S.style=v;apply()});
-  opts('o-dress',DRESSES,S.dress||'',v=>{if(v==='Dress_Party'&&S.dress!==v)S.dressC='#e8cfa8';S.dress=v;apply()});
+  opts('o-dress',DRESSES,S.dress||'',v=>{if(v==='Dress_Party'&&S.dress!==v)S.dressC='#e8cfa8';
+    if(v==='Dress_Office'&&S.dress!==v)Object.assign(S,{dressC:'#1c1c22',legs:'Legwear_Hose',legC:'#e9c7ae',shoes:'Shoes_clear'});   // the full look: black skirt, nude hose, black shoes
+    S.dress=v;renderUI();apply()});
   sws('s-dress',DRESSC,S.dressC||DRESSC[0][0],v=>{S.dressC=v;apply()},!S.dress);
   opts('o-top',TOPS,S.dress?'':S.top,v=>{S.top=v;S.dress='';apply()});
   const printable=S.top==='Top_Tee'||S.top==='Top_CropTee';
@@ -741,6 +746,7 @@ function renderUI(){
   sws('s-top',TOPC,S.topC,v=>{S.topC=v;apply()},!colorable);
   opts('o-bottom',BOTTOMS,S.dress?'':S.bottom,v=>{S.bottom=v;S.dress='';apply()});
   sws('s-bottom',BOTC,S.botC,v=>{S.botC=v;apply()},S.bottom==='Bottom_Plaid');
+  showSkFit();
   opts('o-legs',LEGS,S.legs,v=>{S.legs=v;apply()});
   sws('s-legs',LEGC,S.legC,v=>{S.legC=v;apply()},!S.legs);
   opts('o-shoes',SHOES,S.shoes,v=>{S.shoes=v;apply()});
@@ -805,6 +811,49 @@ function sparkleMat(){const M=new THREE.MeshPhysicalMaterial({color:'#e8cfa8',ro
     sh.fragmentShader='varying vec3 vSP;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 cl=floor(vSP*700.0);float h=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);'+
       'float tw=fract(h*91.7+dot(normal,vec3(2.3,3.1,1.7))*3.0);float sp=smoothstep(0.965,1.0,tw)*step(0.5,h);outgoingLight+=sp*(diffuseColor.rgb*0.7+0.5)*2.2;}\n#include <opaque_fragment>')};
   M.customProgramCacheKey=()=>'sparkle';return M}
+// ---- v70: skirt height (±7.5 cm) for every loose skirt ----
+// The whole skirt moves up or down; its girth follows her body at the new height so it never sinks in or floats.
+const SKIRTS=['Bottom_Maxi','Bottom_Mini','Bottom_Plaid','Bottom_Flare','Bottom_Tutu','Bottom_TutuSmall','Bottom_DressSkirt'];
+let skBody=null;
+function skirtPatch(m){if(!m||m.userData.skp)return;m.userData.skp=1;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey;
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
+    sh.vertexShader='attribute vec4 skB;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>','#include <morphtarget_vertex>\ntransformed+=skB.xyz;')};
+  m.customProgramCacheKey=()=>'skfit'+(pk?pk.call(m):'');m.needsUpdate=true}
+function skBodyRadii(){const g=body.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=body.skeleton.bones;
+  const armB=bones.map(b=>/arm|hand|finger|wrist|clavicle|shoulder|metacarpal|thumb/i.test(b.name));
+  const isArm=i=>{let w=0;for(let k=0;k<4;k++)if(armB[si.getComponent(i,k)])w+=sw.getComponent(i,k);return w>0.3};
+  let y0=Infinity;for(let i=0;i<p.count;i++)y0=Math.min(y0,p.getY(i));
+  const yH=y0+0.88;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+  for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-yH)>0.01||isArm(i))continue;const x=p.getX(i),z=p.getZ(i);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  const cx=(x0+x1)/2,cz=(z0+z1)/2,NB=48,NY=72,Y0=yH-0.26,R=new Float32Array(NB*NY);
+  for(let i=0;i<p.count;i++){const y=p.getY(i),j=Math.round((y-Y0)/0.01);if(j<0||j>=NY||isArm(i))continue;
+    const x=p.getX(i)-cx,z=p.getZ(i)-cz,k=Math.round(((Math.atan2(z,x)/(2*Math.PI))%1+1)%1*NB)%NB,r=Math.hypot(x,z);if(r>R[k*NY+j])R[k*NY+j]=r}
+  for(let j=0;j<NY;j++){let mx=0;for(let k=0;k<NB;k++)mx=Math.max(mx,R[k*NY+j]);for(let k=0;k<NB;k++)if(!R[k*NY+j])R[k*NY+j]=mx;
+    for(let it=0;it<2;it++){const t=[];for(let k=0;k<NB;k++)t.push(R[k*NY+j]);for(let k=0;k<NB;k++)R[k*NY+j]=0.25*t[(k+NB-1)%NB]+0.5*t[k]+0.25*t[(k+1)%NB]}}
+  skBody={yH,cx,cz,R,NB,NY,Y0}}
+function skRB(a,y){const B=skBody;let f=(y-B.Y0)/0.01;f=Math.min(Math.max(f,0),B.NY-1.001);const j=Math.floor(f),t=f-j;
+  const k=Math.round(((a/(2*Math.PI))%1+1)%1*B.NB)%B.NB;return B.R[k*B.NY+j]*(1-t)+B.R[k*B.NY+j+1]*t}
+function skirtSetup(c){const g=c.geometry,p=g.attributes.position,N=p.count;let yT=-1e9;for(let i=0;i<N;i++)yT=Math.max(yT,p.getY(i));
+  g.setAttribute('skB',new THREE.BufferAttribute(new Float32Array(N*4),4));c.userData.sk={yT,P:null};skirtPos(c,0)}
+function skirtPos(c,P){const u=c.userData.sk;if(!u||u.P===P)return;u.P=P;const g=c.geometry,p=g.attributes.position,b=g.attributes.skB,B=skBody;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)-B.cx,z=p.getZ(i)-B.cz,a=Math.atan2(z,x),yq=Math.min(Math.max(p.getY(i),B.yH),u.yT);
+    if(!P){b.setXYZW(i,0,0,0,0);continue}
+    const y=p.getY(i),r=Math.max(Math.hypot(x,z),1e-4),rb0=skRB(a,Math.min(y,u.yT)),rb1=skRB(a,Math.min(y,u.yT)+P);
+    let ratio=Math.min(Math.max(skRB(a,yq+P)/Math.max(skRB(a,yq),1e-3),0.85),1.35);
+    if(y<B.yH)ratio=Math.max(ratio,1);                      // below the hips it may widen but never pull in
+    let rn=r*ratio;if(r<rb0+0.06)rn=Math.max(rn,rb1+0.026+0.25*Math.max(0,-P));   // where it sits close to her, keep it clear of her body at the new height
+    b.setXYZW(i,x*(rn/r-1),P,z*(rn/r-1),0)}
+  b.needsUpdate=true}
+function curSkirt(){const dp=DRESSPARTS[S.dress];return (dp||[S.bottom]).find(n=>SKIRTS.includes(n))||''}
+function skVal(sk){const v=(S.skFit||{})[sk];return Array.isArray(v)?v[0]:(v||0)}
+function applySkFit(){if(!skBody)return;const sk=curSkirt();if(sk&&pieces[sk])pieces[sk].traverse(c=>{if(c.isMesh&&c.userData.sk)skirtPos(c,skVal(sk)/100)})}
+function showSkFit(){const sk=curSkirt(),v=skVal(sk);
+  for(const id of ['skUp','skReset'])el(id).disabled=!sk;el('skFit').style.opacity=sk?1:.45;
+  el('skNote').textContent=sk?'':(S.bottom==='Bottom_Skirt'&&!S.dress?'the pencil skirt is fitted to her body':'pick a skirt');
+  el('skUp').value=v;el('skUpV').textContent=(v>0?'+':'')+v+' cm'}
+function setSkFit(val){const sk=curSkirt();if(!sk)return;S.skFit=Object.assign({},S.skFit);if(!val)delete S.skFit[sk];else S.skFit[sk]=val;showSkFit();apply()}
+el('skUp').oninput=e=>setSkFit(+e.target.value);
+el('skReset').onclick=()=>setSkFit(0);
 function applyParty(){if(!SPK)return;const on=S.dress==='Dress_Party';SPK.color.set(S.dressC||'#e8cfa8');
   if(pieces.Bottom_Mini)pieces.Bottom_Mini.traverse(c=>{if(!c.isMesh)return;if(!c.userData.om)c.userData.om=c.material;c.material=on?SPK:c.userData.om})}
 // Dreamy glow: soft bloom, warm pastel light and a smooth luminous skin finish
@@ -839,6 +888,8 @@ function apply(){
     for(const b of BOTTOMS) if(b[0]!=='Bottom_Plaid') setColor(mats[b[0]],S.botC);
     setColor(mats.Top_Blouse,S.topC);applyShoeColor();setEye(S.eyeC||EYEC[0][0]);applyParty();applyStyle();
     for(const n of ['Dress_Bodice','Bottom_DressSkirt'])setColor(mats[n],S.dressC||DRESSC[0][0]);
+    if(S.dress==='Dress_Office'){setColor(mats.Top_Blouse,'#ffffff');setColor(mats.Bottom_Flare,S.dressC||DRESSC[0][0])}
+    applySkFit();
     if(mats.Legwear_Hose&&mats.Legwear_Hose.userData.u){const u=mats.Legwear_Hose.userData.u;u.uHose.value.set(S.legC);   // sheerness per shade
       u.uK.value=S.legC==='#e9c7ae'?0.30:(S.legC==='#2a2a2e'?0.78:0.55);u.uEdge.value=S.legC==='#f6f5f2'?0.93:0.8}
     for(const h of [...HAIRS.map(h=>h[0]),'Hair_bangs']) if(mats[h])setColor(mats[h],S.hairC);
@@ -1041,6 +1092,7 @@ function upgrade(n,m){
   else if(n==='Eyes'){Object.assign(P,{roughness:0.35,clearcoat:1,clearcoatRoughness:0.03,ior:1.38})}   // wet cornea: crisp catch-lights
   else if(n==='Prop_Club'){P.metalness=m.metalness||0;P.roughness=m.roughness}
   else if(n==='Bottom_Plaid'){Object.assign(P,{roughness:0.8,sheen:0.4,sheenRoughness:0.6,side:THREE.DoubleSide});P.sheenColor.set('#ffffff')}
+  else if(n==='Acc_Bow'){Object.assign(P,{roughness:0.38,sheen:0.6,sheenRoughness:0.3,clearcoat:0.15,clearcoatRoughness:0.3});P.sheenColor.set('#ff9a9a')}   // satin ribbon
   else if(n==='Top_Blouse'){Object.assign(P,{roughness:0.85,sheen:0.7,sheenRoughness:0.5});P.sheenColor.set('#ffffff');fabricWeave(P)}
   else if(/Top_|Bottom_/.test(n)){Object.assign(P,{sheen:0.35,sheenRoughness:0.7});P.sheenColor.set('#ffffff');fabricWeave(P)}
   else if(/^Bottom_Tutu/.test(n)){Object.assign(P,{roughness:0.8,sheen:1,sheenRoughness:0.4,side:THREE.DoubleSide,transparent:true,opacity:0.88,depthWrite:false});P.sheenColor.set('#ffffff')}
@@ -1061,7 +1113,7 @@ Promise.all([fetch('meta.json').then(r=>{__d('meta '+r.status+' '+r.url.slice(-4
   loadGLB().then(buf=>new Promise((res,rej)=>loader.parse(buf,'model/',g=>{__d('gltf parsed');res(g)},rej))),
   loadTex('tex/tee_floral.jpg'),loadTex('tex/crop_floral.jpg')]).then(([m,gltf,teeF,cropF])=>{
   meta=m; model=gltf.scene; floralTex={Top_Tee:teeF,Top_CropTee:cropF};
-  const want=['Body','Eyes','Eyebrows','Eyelashes',...TOPS.map(t=>t[0]),...BOTTOMS.map(t=>t[0]),...HAIRS.map(t=>t[0]),'Hair_bangs','Dress_Bodice','Dress_PartyTop','Bottom_DressSkirt','Shoes_shoes05','Shoes_shoes06','Shoes_sandals','Shoes_clear','Legwear_Hose','Prop_Box','Prop_Broom','Prop_Club','Prop_Stool','Prop_Bike','Prop_BikeFall','Prop_BikeFall2','Prop_Line'];
+  const want=['Body','Eyes','Eyebrows','Eyelashes',...TOPS.map(t=>t[0]),...BOTTOMS.map(t=>t[0]),...HAIRS.map(t=>t[0]),'Hair_bangs','Dress_Bodice','Dress_PartyTop','Bottom_DressSkirt','Acc_Bow','Shoes_shoes05','Shoes_shoes06','Shoes_sandals','Shoes_clear','Legwear_Hose','Prop_Box','Prop_Broom','Prop_Club','Prop_Stool','Prop_Bike','Prop_BikeFall','Prop_BikeFall2','Prop_Line'];
   for(const n of want){const o=model.getObjectByName(n);if(!o)continue;pieces[n]=o;
     o.traverse(c=>{if(!c.isMesh)return;c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false;
       c.material=c.material.clone();mats[n]=c.material;
@@ -1072,12 +1124,14 @@ Promise.all([fetch('meta.json').then(r=>{__d('meta '+r.status+' '+r.url.slice(-4
       if(/Eyebrows|Eyelashes/.test(n)){c.material.alphaTest=n==='Eyebrows'?0.01:0.04;c.material.transparent=true;c.material.depthWrite=false;c.renderOrder=2}   // soft, full brows and lashes
       if(/^Bottom_Tutu/.test(n)||n==='Legwear_Hose')c.castShadow=false;
       if(n==='Body'){body=c}
+      if(SKIRTS.includes(n)){skirtPatch(c.material);const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});skirtPatch(dm);c.customDepthMaterial=dm}
       if(c.morphTargetDictionary&&Object.keys(c.morphTargetDictionary).length)morphMeshes.push(c)})}
   for(const t of ['Top_Tee','Top_CropTee']) if(mats[t]) plainMaps[t]=mats[t].map;
   addMasked(body);
   for(const [n,g] of Object.entries(pieces))if(FIXRE.test(n))g.traverse(c=>{if(c.isMesh)addFixSlot(c)});
   addRim(mats.Body,RIM_SKIN,'3.0');for(const h of [...HAIRS.map(h=>h[0]),'Hair_bangs','Hair_long01'])if(pieces[h])pieces[h].traverse(c=>{if(c.isMesh)for(const m of [].concat(c.material))addRim(m,RIM_HAIR,'5.0')});
-  SPK=sparkleMat();if(pieces.Dress_PartyTop)pieces.Dress_PartyTop.traverse(c=>{if(c.isMesh){c.material=SPK}});mats.Dress_PartyTop=SPK;
+  if(body){skBodyRadii();for(const n of SKIRTS)if(pieces[n])pieces[n].traverse(c=>{if(c.isMesh)skirtSetup(c)})}
+  SPK=sparkleMat();skirtPatch(SPK);if(pieces.Dress_PartyTop)pieces.Dress_PartyTop.traverse(c=>{if(c.isMesh){c.material=SPK}});mats.Dress_PartyTop=SPK;
   if(pieces.Legwear_Hose){                // pantyhose: her own skin seen through a tinted knit, drawn as one opaque surface
     const bm=mats.Body,base=new Set();     // (the skin underneath is hidden, so nothing can poke through at the knees and hips)
     pieces.Legwear_Hose.traverse(c=>{if(!c.isMesh)return;
