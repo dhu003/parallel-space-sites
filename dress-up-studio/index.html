@@ -39,6 +39,9 @@ aside{border-left:0!important}
 .views{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:6px;border-radius:999px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);max-width:calc(100% - 24px)}
 .views button{flex:none;border:0;background:transparent;color:#2a2826;font:500 13px Inter,sans-serif;padding:0 14px;height:36px;border-radius:999px;cursor:pointer}
 .views button.on{background:#1d1b19;color:#fff}
+.scenes{display:none}.stage.photo .scenes{display:flex}
+.views.scenes{left:auto!important;right:12px!important;transform:none!important;top:12px!important;bottom:auto!important;max-width:calc(100% - 160px)}
+@media(max-width:600px){.views.scenes{right:8px!important;top:8px!important}.views.scenes button{padding:0 10px;font-size:12px;height:32px}}
 .tools{position:absolute;top:14px;right:14px;display:flex;gap:8px}
 .tools button{height:40px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.8);color:#1d1b19;font:500 13px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(10px)}
 .tools button.on{background:var(--accent);color:#fff}
@@ -84,6 +87,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
 .modal img{display:block;max-width:100%;max-height:72vh;border-radius:8px}
 .modal figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--mute)}
 .modal .dlb{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px Inter,sans-serif;text-decoration:none}
+.modal .btns{display:flex;gap:8px;flex:none}.modal button.save{background:var(--accent);color:#fff}
 .modal button{height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:var(--panel);font:600 13px Inter,sans-serif;cursor:pointer}
 @media(max-width:860px){            /* phones and tablets: the avatar never scrolls away, options sit beside it */
   .app{grid-template-columns:minmax(0,1fr) 16px var(--pw,52vw)}
@@ -122,6 +126,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
     </div>
     <div class="tilt"><span>Top</span><input id="tilt" type="range" min="0" max="100" step="1" value="45" aria-label="Tilt the camera from overhead down to floor level"><span>Floor</span></div>
     <div class="rot"><label for="rot">360°</label><input id="rot" type="range" min="0" max="360" step="1" value="0" aria-label="Rotate around the avatar"><output id="rotv">0°</output></div>
+    <div class="views scenes" id="scenes" role="group" aria-label="Photo scene"></div>
     <div class="views" id="views" role="group" aria-label="Camera angle"></div>
     <div class="load" id="load"><div>Dressing the avatar… <span id="pct">0%</span><b><i id="bar"></i></b></div></div>
   </section>
@@ -147,6 +152,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
       <h2>Legwear <small>seamless, sheer</small></h2><div class="opts" id="o-legs"></div>
       <h2>Legwear colour</h2><div class="sws" id="s-legs"></div>
       <h2>Shoes</h2><div class="opts" id="o-shoes"></div>
+      <h2>Shoe colour</h2><div class="sws" id="s-shoe"></div>
     </div>
     <div class="pane" id="p-pose" hidden>
       <h2>Pose</h2><div class="opts poses" id="o-pose"></div>
@@ -170,6 +176,9 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
       <p class="note">Edits are kept for each pose separately.</p>
     </div>
     <div class="pane" id="p-style" hidden>
+      <h2>Avatar</h2><div class="opts" id="o-av"></div>
+      <p class="note">Each girl keeps her own face, hair, skin, eyes and render style. Outfits, poses and your saved poses work on both.</p>
+      <h2>Render style</h2><div class="opts" id="o-style"></div>
       <h2>Face</h2><div class="opts" id="o-face"></div>
       <div id="faceSl"></div>
       <h2>Hairstyle</h2><div class="opts" id="o-hair"></div>
@@ -179,6 +188,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
       <label class="fig"><span>Waist <small id="waistVal">70%</small></span><input id="waist" type="range" min="0" max="10" step="1" value="7" aria-label="Waist, natural to slimmer hourglass"><span><small>Natural</small><small>Hourglass</small></span></label>
       <label class="fig"><span>Leg shape <small id="legWVal">natural</small></span><input id="legW" type="range" min="-10" max="10" step="1" value="0" aria-label="Leg shape, slim to fuller"><span><small>Slim</small><small>Fuller</small></span></label>
       <h2>Skin tone</h2><div class="sws" id="s-skin"></div>
+      <h2>Eye colour</h2><div class="sws" id="s-eye"></div>
       <h2>Backdrop</h2><div class="sws" id="s-bg"></div>
       <h2>Graphics <small id="gqNote"></small></h2><div class="opts" id="o-gq"></div>
       <h2>My default</h2><div class="opts"><button type="button" class="opt" id="saveDef">Save as my default</button><button type="button" class="opt" id="loadDef">Reset to my default</button></div><p class="note" id="defMsg" hidden></p>
@@ -194,7 +204,7 @@ h2 small{font-weight:400;color:var(--mute);margin-left:6px}
   </div>
 </div>
 <div class="modal" id="modal" hidden>
-  <figure><img id="shot" alt="Snapshot of the avatar"><figcaption><span>Right-click or long-press the picture to save it.</span><button id="closeShot" type="button">Close</button></figcaption></figure>
+  <figure><img id="shot" alt="Snapshot of the avatar"><figcaption><span id="shotNote">Tap Save, then Save Image to add it to your Photos.</span><span class="btns"><button id="saveShot" type="button" class="save">Save</button><button id="closeShot" type="button">Close</button></span></figcaption></figure>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -207,32 +217,45 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 {
 const TOPS=[['Top_Blouse','White blouse'],['Top_CropTee','Crop tee'],['Top_Tee','T-shirt'],['Top_Blazer','Striped shirt']];
-const DRESSES=[['','No dress'],['Dress_Skater','Skater dress']];
-const DRESSPARTS={Dress_Skater:['Dress_Bodice','Bottom_DressSkirt']};   // a dress replaces both the top and the bottom
-const DRESSC=[['#1c1c22','Black'],['#22304f','Navy'],['#6b1f2e','Wine'],['#c7354a','Red'],['#e8b9c0','Blush'],['#f4f1ec','Ivory']];
+const DRESSES=[['','No dress'],['Dress_Skater','Skater dress'],['Dress_Party','Party mini']];
+const DRESSPARTS={Dress_Skater:['Dress_Bodice','Bottom_DressSkirt'],Dress_Party:['Dress_PartyTop','Bottom_Mini']};   // a dress replaces both the top and the bottom
+const DRESSC=[['#1c1c22','Black'],['#22304f','Navy'],['#6b1f2e','Wine'],['#c7354a','Red'],['#e8b9c0','Blush'],['#f4f1ec','Ivory'],['#e8cfa8','Champagne'],['#c9b3e0','Lilac'],['#c3c9d1','Silver']];
 const BOTTOMS=[['Bottom_Maxi','Maxi skirt'],['Bottom_Mini','Mini skirt'],['Bottom_Plaid','Red plaid skirt'],['Bottom_Tutu','Ballet tutu'],['Bottom_TutuSmall','Small tutu'],['Bottom_Shorts','Denim shorts'],['Bottom_Jeans','Skinny jeans'],['Bottom_Skirt','Pencil skirt'],['Bottom_Leggings','Leggings'],['Bottom_Tights','Seamless tights']];
 const LEGS=[['','None'],['Legwear_Hose','Pantyhose']];
 const LEGC=[['#e9c7ae','Nude'],['#f6f5f2','White'],['#2a2a2e','Black']];
+const SHOEC=[['orig','Original'],['#18181a','Black'],['#f4f2ee','White'],['#c8102e','Red'],['#f2b8c6','Pink'],['#d9b99b','Nude'],['#7a4a2e','Brown'],['#25335a','Navy'],['#c9a227','Gold']];
+const SWBG={orig:'conic-gradient(#18181a 0 25%,#f4f2ee 0 50%,#2e5aa8 0 75%,#f4f2ee 0)'};
 const SHOES=[['','Barefoot'],['Shoes_sandals','Strappy heels'],['Shoes_clear','Black heels'],['Shoes_shoes05','White sneakers'],['Shoes_shoes06','Blue sneakers']];
 const HAIRS=[['Hair_long01','Long'],['Hair_ponytail01','Ponytail'],['Hair_ponybangs','Ponytail & bangs'],['Hair_bob02','Bob']];
 const HAIRPARTS={Hair_ponybangs:['Hair_ponytail01','Hair_bangs']};   // a style made of several pieces
 const PRINTS=[['plain','Plain'],['floral','Floral']];
-const POSES=['Flying Broom','Hanging Clothes','Bike Ride','Bike Fall','Bike Fall 2','Kneel & Lean','Ballet Sit','Golf Swing','Side Sit','Squat','Kneeling Pose','Leaning Forward','Hands on Hips','Hug Knees','Resting on Knees','Hand Behind Head','On the Box','Lying on Side','Relaxed','Casual','Confident','Shy','Pointing','Flamingo','Running','Sitting','Action','A-Pose'];
+const POSES=['Playful Kick','Flying Broom','Hanging Clothes','Bike Ride','Bike Fall','Bike Fall 2','Kneel & Lean','Ballet Sit','Golf Swing','Side Sit','Squat','Kneeling Pose','Leaning Forward','Hands on Hips','Hug Knees','Resting on Knees','Hand Behind Head','On the Box','Lying on Side','Relaxed','Casual','Confident','Shy','Pointing','Flamingo','Running','Sitting','Action','A-Pose'];
 const TOPC=[['#ffffff','White'],['#a9c6ee','Sky'],['#f2b8c6','Blush'],['#f3e3a1','Butter'],['#b9cdb0','Sage'],['#2b2b2e','Black']];
 const BOTC=[['#ffffff','Original / white'],['#9aaeea','Periwinkle'],['#f4c3d2','Ballet pink'],['#3a3a40','Black'],['#3c4f7a','Navy'],['#cbbfa8','Stone'],['#d9a3b3','Rose']];
+const EYEC=[['#6b4a32','Brown'],['#8a7a45','Hazel'],['#5d8f5a','Green'],['#4f7fc4','Blue'],['#8e9aa8','Grey']];
+const EYETEX={'#8a7a45':'model/eye_hazel.jpg','#5d8f5a':'model/eye_green.jpg','#4f7fc4':'model/eye_blue.jpg','#8e9aa8':'model/eye_grey.jpg'};
+// Avatars: each girl is her own face shape on the same body, so every pose, outfit and saved pose fits her too
+const AVATARS=[['mia','Mia'],['g2','Aria']];
+const AVFACE={g2:'face_g2'};
+const AVKEYS=['face','fs','hair','hairC','skinC','eyeC','style','bg'];
+const AVPRE={mia:{face:'',fs:{brows:6},hair:'Hair_long01',hairC:'#2a201b',skinC:'#f3e6e3',eyeC:'#6b4a32',style:'natural',bg:'#d8d6d3'},
+  g2:{face:'',fs:{brows:6},hair:'Hair_long01',hairC:'#c9a26b',skinC:'#f4e1d2',eyeC:'#8a7a45',style:'dreamy',bg:'#e6dcf2'}};
+const FIRSTFIT={g2:{dress:'Dress_Party',dressC:'#e8cfa8',shoes:'Shoes_sandals'}};   // her outfit the first time you pick her
+const STYLES=[['natural','Natural'],['dreamy','Dreamy glow']];
 const HAIRC=[['#2a201b','Black-brown'],['#4a3226','Dark brown'],['#7a4a2e','Chestnut'],['#8e3e2a','Auburn'],['#c9a26b','Honey blonde']];
 const SKINC=[['#f3e6e3','Porcelain'],['#ffffff','Fair'],['#f4e1d2','Light'],['#e2c1a4','Medium'],['#c99a76','Tan']];
 const FACES=[['','Natural'],['face_soft','Soft'],['face_sweet','Sweet'],['face_photo1','Photo match']];
 const FSL=[['eyes','Eye size','Smaller','Bigger'],['eyeshape','Eye shape','Narrow','Round'],['nose','Nose width','Slim','Wide'],['lips','Lips','Thin','Full'],['jaw','Jaw','V-line','Wide'],['cheeks','Cheeks','Slim','Full'],['smile','Expression','Neutral','Smile'],['brows','Eyebrow height','Lower','Higher']];
 const PORCELAIN=[1.0,1.06,1.16];   // pale, cool-pink photo skin: lifts the warm texture toward neutral porcelain (linear multipliers)
-const BGC=[['#d8d6d3','Studio grey'],['#cfdcea','Sky blue'],['#f2f1ef','White'],['#ecd9d9','Blush'],['#2b2d33','Night']];
+const BGC=[['#d8d6d3','Studio grey'],['#e6dcf2','Lavender haze'],['#f6e6dc','Peach glow'],['#cfdcea','Sky blue'],['#f2f1ef','White'],['#ecd9d9','Blush'],['#2b2d33','Night']];
 const VIEWS=[['Top',20,4.6,1.4,0.6],['Front',0,1.05,5.0,0.82],['¾ view',35,1.15,5.0,0.82],['Side',90,1.05,5.0,0.82],['Back',180,1.15,5.0,0.82],['Face',15,1.6,1.2,1.56],['Low angle',20,0.12,4.2,0.95]];
-const DEF={top:'Top_Blouse',print:'plain',topC:'#ffffff',bottom:'Bottom_Tutu',botC:'#9aaeea',legs:'',legC:'#e9c7ae',shoes:'Shoes_clear',hair:'Hair_long01',hairC:'#2a201b',skinC:'#f3e6e3',bg:'#d8d6d3',pose:'Hand Behind Head',legLen:12,legW:1,waist:5,v15:1};
+const DEF={top:'Top_Blouse',print:'plain',topC:'#ffffff',bottom:'Bottom_Tutu',botC:'#9aaeea',legs:'',legC:'#e9c7ae',shoes:'Shoes_clear',hair:'Hair_long01',hairC:'#2a201b',skinC:'#f3e6e3',bg:'#d8d6d3',pose:'Hand Behind Head',legLen:12,legW:1,waist:5,v15:1,fs:{brows:6},v62b:1,v63k:1};
 try{Object.assign(DEF,JSON.parse(localStorage.getItem('dressup2_default')||'{}'))}catch(e){}   // your own saved default, if any
 let S=Object.assign({},DEF);
-try{const o=JSON.parse(localStorage.getItem('dressup2')||'{}');if(o.waist===undefined){delete o.legLen;delete o.legW}if(!o.v15){delete o.skinC;o.v15=1}Object.assign(S,o)}catch(e){}   // v14: new fashion-figure defaults once
+try{const o=JSON.parse(localStorage.getItem('dressup2')||'{}');if(o.waist===undefined){delete o.legLen;delete o.legW}if(!o.v15){delete o.skinC;o.v15=1}if(!o.v62b){o.fs=Object.assign({},o.fs);if(!o.fs.brows)o.fs.brows=6;o.v62b=1}if(!o.v63k){for(const m of ['adj','pos'])if(o[m])for(const k of Object.keys(o[m]))if(k.indexOf('Playful Kick')>=0)delete o[m][k];o.v63k=1}/* v63: Playful Kick leg rebuilt; old edits for it no longer fit */Object.assign(S,o)}catch(e){}   // v14: new fashion-figure defaults once
 const save=()=>{try{localStorage.setItem('dressup2',JSON.stringify(S))}catch(e){}cloudSave()};
 // ---- account storage: the look, saved poses, edits and "My default" follow the signed-in person into every
 // version and device (private to them). Without it (signed out, view-only) the browser copy above is used.
@@ -290,11 +313,11 @@ controls.enableDamping=true; controls.minDistance=0.6; controls.maxDistance=9; c
 controls.target.set(0,0.95,0); camera.position.set(0,1,4.3);
 // warm late-afternoon daylight
 const key=new THREE.DirectionalLight(0xffeedd,2.7); key.position.set(2.4,4.2,3.4); key.castShadow=true;
-key.shadow.mapSize.set(4096,4096); Object.assign(key.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-2.2,near:0.5,far:14}); key.shadow.bias=-0.0004; key.shadow.normalBias=0.02; key.shadow.radius=4; key.shadow.intensity=0.72;
+key.shadow.mapSize.set(4096,4096); Object.assign(key.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-2.2,near:0.5,far:14}); key.shadow.bias=-0.0004; key.shadow.normalBias=0.034; key.shadow.radius=4; key.shadow.intensity=0.62;
 scene.add(key);
 const rim=new THREE.DirectionalLight(0xdfe9ff,1.4); rim.position.set(-3,3.2,-3); scene.add(rim);
 const fill=new THREE.DirectionalLight(0xfff6ee,0.6); fill.position.set(-2.5,1.6,3); scene.add(fill);
-scene.add(new THREE.HemisphereLight(0xe4edff,0xd2c2b2,0.8));
+const hemi=new THREE.HemisphereLight(0xe4edff,0xd2c2b2,0.8);scene.add(hemi);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.ShadowMaterial({opacity:0.22}));
 floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
 // visible floor that fades out into the backdrop at its edge (so low camera angles read as ground level)
@@ -424,7 +447,7 @@ function applyAdj(adj,saved,seated){
 // creases and bunches the skin at the bend. Around each edited joint the deformed skin is smoothed and the
 // body's own surface detail (taken from the rest shape) is laid back on top, so bends stay soft and natural.
 // The result goes into an extra shape slot (bind space) on the body and on tight garments.
-const FIXRE=/^(Body|Legwear_Hose|Bottom_Tights|Dress_Bodice|Top_|Bottom_Jeans|Bottom_Leggings|Bottom_Shorts|Bottom_Skirt)/;
+const FIXRE=/^(Body|Legwear_Hose|Bottom_Tights|Dress_Bodice|Dress_PartyTop|Top_|Bottom_Jeans|Bottom_Leggings|Bottom_Shorts|Bottom_Skirt)/;
 const fixMeshes=[];let fixDirty=false;
 function addFixSlot(c){const g=c.geometry,ma=g.morphAttributes;if(!ma.position||!c.isSkinnedMesh||c.morphTargetDictionary.__fix!==undefined)return;
   const n=g.attributes.position.count;ma.position.push(new THREE.Float32BufferAttribute(new Float32Array(n*3),3));
@@ -540,8 +563,8 @@ const STRONG=!MOBILE&&/NVIDIA|GeForce|RTX|GTX|Quadro|Radeon RX|Radeon Pro|Apple 
 function hqComposer(){if(composer)return composer;
   const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));
-  gtao=new GTAOPass(scene,camera,2,2);gtao.updateGtaoMaterial({radius:0.10,distanceExponent:1.4,thickness:1,scale:1.0,samples:16});
-  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.75;
+  gtao=new GTAOPass(scene,camera,2,2);gtao.updateGtaoMaterial({radius:0.06,distanceExponent:1.4,thickness:1,scale:1.0,samples:16});
+  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.55;
   // see-through pieces (hair cards, tutus, sheer tops) stay out of the shading pass so they don't smear
   const ro=gtao.renderOverride.bind(gtao);gtao.renderOverride=(r,m,t,c,a)=>{const hid=[];
     scene.traverse(o=>{if(o.isMesh&&o.visible){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(x=>x&&(x.transparent||x.alphaTest>0||x.alphaToCoverage))){o.visible=false;hid.push(o)}}});
@@ -550,23 +573,102 @@ function hqComposer(){if(composer)return composer;
 function setQuality(){const want=S.gq==='on'||(S.gq!=='off'&&STRONG);hq=want;
   if(hq)hqComposer();
   key.shadow.radius=photo?7:(hq?6:4);
-  if(mats.Body&&mats.Body.normalMap){mats.Body.normalScale.set(hq?0.3:0.22,hq?0.3:0.22);mats.Body.normalMap.anisotropy=hq?renderer.capabilities.getMaxAnisotropy():4;mats.Body.normalMap.needsUpdate=true}
+  if(mats.Body&&mats.Body.normalMap){{const ns=S.style==='dreamy'?0.08:(hq?0.3:0.22);mats.Body.normalScale.set(ns,ns)}mats.Body.normalMap.anisotropy=hq?renderer.capabilities.getMaxAnisotropy():4;mats.Body.normalMap.needsUpdate=true}
   if(!photo){scene.environmentIntensity=hq?0.8:0.7;rim.intensity=hq?1.6:1.4;
     renderer.setPixelRatio(hq?Math.min(Math.max(devicePixelRatio,1)*1.5,2.5):Math.min(devicePixelRatio,2))}
   resize()}
+// ---- Photo scenes: a painted golden-hour backdrop, warm backlight, depth of field and drifting leaves ----
+const PSCENES=[['studio','Studio'],['sunset','Sunset sky'],['meadow','Sunset meadow']];
+function ctxBlob(g,x,y,rx,ry,col,a){const gr=g.createRadialGradient(x,y,0,x,y,Math.max(rx,ry));gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));
+  g.save();g.translate(x,y);g.scale(rx/Math.max(rx,ry),ry/Math.max(rx,ry));g.translate(-x,-y);g.fillStyle=gr;g.beginPath();g.arc(x,y,Math.max(rx,ry),0,7);g.fill();g.restore()}
+function paintScene(kind){const W=1024,H=1536,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const HZ=kind==='meadow'?0.6:0.55;                       // horizon height (fraction of the picture)
+  const sk=g.createLinearGradient(0,0,0,H*HZ);sk.addColorStop(0,'#7f93b8');sk.addColorStop(0.35,'#a9a6c2');sk.addColorStop(0.68,'#dcb2b4');sk.addColorStop(0.88,'#f2bf9f');sk.addColorStop(1,'#f6d2ad');
+  g.fillStyle=sk;g.fillRect(0,0,W,H);
+  for(let i=0;i<70;i++){const y=H*(0.05+R()*0.42),x=R()*W,w=120+R()*380;   // soft sunset cloud streaks
+    ctxBlob(g,x,y,w,18+R()*40,R()<0.55?'rgba(246,176,160,A)':'rgba(232,206,214,A)',0.10+R()*0.16)}
+  ctxBlob(g,W*0.72,H*HZ*0.97,W*0.55,H*0.12,'rgba(255,214,170,A)',0.55);   // low sun glow
+  // hazy distant hills with faint town lights
+  g.fillStyle='rgba(150,160,182,0.85)';g.beginPath();g.moveTo(0,H*HZ);for(let x=0;x<=W;x+=16)g.lineTo(x,H*HZ-12-18*Math.sin(x*0.006)-10*Math.sin(x*0.017+1));g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  for(let i=0;i<40;i++)ctxBlob(g,W*(0.45+R()*0.55),H*HZ+R()*14,4+R()*4,4+R()*4,'rgba(255,225,190,A)',0.6);
+  // the land below is painted small and enlarged, so it reads as a soft out-of-focus background
+  const L=document.createElement('canvas');L.width=256;L.height=Math.round(384*(1-HZ)+8);const q=L.getContext('2d');const lh=L.height;
+  if(kind==='meadow'){const fg=q.createLinearGradient(0,0,0,lh);fg.addColorStop(0,'#8a9a6c');fg.addColorStop(0.5,'#6f8550');fg.addColorStop(1,'#56703c');q.fillStyle=fg;q.fillRect(0,0,256,lh);
+    for(let i=0;i<220;i++){const y=R()*lh;ctxBlob(q,R()*256,y,4+y*0.06,2+y*0.03,R()<0.5?'rgba(150,170,100,A)':'rgba(70,95,50,A)',0.5)}
+    for(let i=0;i<40;i++)ctxBlob(q,R()*256,R()*lh*0.3,6+R()*10,5+R()*8,'rgba(60,80,55,A)',0.8)}
+  else{q.fillStyle='#4d6247';q.fillRect(0,0,256,lh);
+    for(let i=0;i<520;i++){const y=R()*lh,sz=3+y/lh*16;const t=R();   // tree crowns, bigger and darker toward the bottom
+      ctxBlob(q,R()*256,y,sz*(0.8+R()*0.6),sz*(0.7+R()*0.5),t<0.25?'rgba(112,138,88,A)':(t<0.6?'rgba(58,82,54,A)':'rgba(32,52,36,A)'),0.85)}
+    for(let i=0;i<60;i++)ctxBlob(q,R()*256,R()*lh*0.5,2+R()*3,2+R()*3,'rgba(214,190,120,A)',0.5)}   // sunlit tree tops
+  g.imageSmoothingQuality='high';g.drawImage(L,0,H*HZ-4,W,H*(1-HZ)+8);
+  const hz=g.createLinearGradient(0,H*HZ-30,0,H*HZ+120);hz.addColorStop(0,'rgba(205,190,200,0)');hz.addColorStop(0.3,'rgba(205,190,200,0.55)');hz.addColorStop(1,'rgba(205,190,200,0)');g.fillStyle=hz;g.fillRect(0,H*HZ-30,W,150);   // atmospheric haze
+  for(let i=0;i<26;i++)ctxBlob(g,W*(0.55+R()*0.45),H*(HZ+0.02+R()*0.1),10+R()*16,10+R()*16,'rgba(255,214,175,A)',0.35+R()*0.3);   // bokeh lights
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.userData.aspect=W/H;return t}
+const sceneTex={};
+function coverFit(t){const a=stage.clientWidth/stage.clientHeight,ia=t.userData.aspect;t.repeat.set(1,1);t.offset.set(0,0);
+  if(a>ia){t.repeat.y=ia/a;t.offset.y=(1-t.repeat.y)*0.42}else{t.repeat.x=a/ia;t.offset.x=(1-t.repeat.x)/2}}
+// drifting autumn leaves and warm dust in the air
+const leafTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.rotate(0.6);
+  g.fillStyle='#c46a2c';g.beginPath();g.ellipse(0,0,24,11,0,0,7);g.fill();g.strokeStyle='rgba(90,40,15,0.7)';g.lineWidth=2;g.beginPath();g.moveTo(-24,0);g.lineTo(24,0);g.stroke();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const dustTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const gr=g.createRadialGradient(16,16,0,16,16,16);
+  gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(1,'rgba(255,220,170,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+function cloud(n,tex,size,add){const p=new Float32Array(n*3),v=new Float32Array(n*3);for(let i=0;i<n;i++){p.set([(Math.random()-0.5)*5,Math.random()*3.2,(Math.random()-0.5)*4],i*3);
+    v.set([0.12+Math.random()*0.2,-0.05-Math.random()*0.12,(Math.random()-0.5)*0.08],i*3)}
+  const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const o=new THREE.Points(gm,new THREE.PointsMaterial({map:tex,size,sizeAttenuation:true,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,opacity:add?0.75:0.95}));
+  o.userData.v=v;o.visible=false;o.frustumCulled=false;scene.add(o);return o}
+const leaves=cloud(46,leafTex,0.13,false),dust=cloud(180,dustTex,0.035,true);
+function driftParticles(dt,t){for(const o of [leaves,dust]){if(!o.visible)continue;const p=o.geometry.attributes.position,v=o.userData.v,a=p.array;
+  for(let i=0;i<a.length;i+=3){a[i]+=v[i]*dt+Math.sin(t*1.3+i)*0.002;a[i+1]+=v[i+1]*dt+Math.sin(t*0.9+i*0.7)*0.0015;a[i+2]+=v[i+2]*dt;
+    if(a[i]>2.5)a[i]-=5;if(a[i+1]<0)a[i+1]+=3.2}p.needsUpdate=true}}
+let bokeh=null;
+const RIM_SKIN={uRim:{value:0},uRimC:{value:new THREE.Color('#ffc8a2')}},RIM_HAIR={uRim:{value:0},uRimC:{value:new THREE.Color('#ffcf9a')}};
+function addRim(m,U,pw){if(!m||m.userData.rim)return;m.userData.rim=1;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey;
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);Object.assign(sh.uniforms,U);sh.fragmentShader='uniform float uRim;\nuniform vec3 uRimC;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
+    '{float rv=1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0);outgoingLight+=uRimC*uRim*pow(rv,'+pw+')*(0.12+0.88*diffuseColor.rgb);}\n#include <opaque_fragment>')};
+  m.customProgramCacheKey=()=>(pk?pk.call(m):'')+'rim';m.needsUpdate=true}
+function rimLevels(){const sc=scenic();RIM_SKIN.uRim.value=photo?(sc?0.3:0.12):0;RIM_HAIR.uRim.value=photo?(sc?0.6:0.15):0;
+  RIM_SKIN.uRimC.value.set(sc?'#ffc8a2':'#e6ecff');RIM_HAIR.uRimC.value.set(sc?'#ffcf9a':'#e6ecff')}
+function psc(){return S.pscene||(S.pose==='Flying Broom'?'sunset':'meadow')}   // in the air: sky; on her feet: meadow
+function scenic(){return photo&&psc()!=='studio'}
+function applyPhotoScene(){const sc=scenic(),k=psc();rimLevels();
+  if(bokeh)bokeh.enabled=sc;leaves.visible=dust.visible=sc;
+  if(!sc){ground.visible=true;contact.visible=true;floor.visible=true;key.position.set(2.4,4.2,3.4);rim.color.set(0xdfe9ff);rim.position.set(-3,3.2,-3);hemi.color.set(0xe4edff);hemi.groundColor.set(0xd2c2b2);hemi.intensity=0.8;
+    if(vig)vig.uniforms.warm.value=0;return}
+  const air=k==='sunset';ground.visible=!air;contact.visible=!air;floor.visible=!air;if(!air)ground.material.color.set('#6f8452');
+  key.color.set(0xffc69c);key.intensity=2.3;key.position.set(-1.8,3.0,-3.4);key.shadow.intensity=0.55;      // low sun behind her: glowing rim on hair and shoulders
+  rim.color.set(0xffb98a);rim.intensity=1.9;rim.position.set(2.6,2.2,-2.6);
+  fill.color.set(0xead8e4);fill.intensity=1.15;hemi.color.set(0xd2c6de);hemi.groundColor.set(air?0x6a7a5a:0x5f7448);hemi.intensity=0.95;
+  scene.environmentIntensity=0.55;renderer.toneMappingExposure=0.97;if(vig)vig.uniforms.warm.value=1}
 // ---- Photo mode: studio lighting, sharper render, soft glow, vignette and film grain ----
 let photo=false,pc=null,vig=null;
-const FINISH={uniforms:{tDiffuse:{value:null},amt:{value:0.3},grain:{value:0.022},seed:{value:0}},
+const FINISH={uniforms:{tDiffuse:{value:null},amt:{value:0.3},grain:{value:0.022},seed:{value:0},warm:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'uniform sampler2D tDiffuse;uniform float amt,grain,seed;varying vec2 vUv;'+
+  fragmentShader:'uniform sampler2D tDiffuse;uniform float amt,grain,seed,warm;varying vec2 vUv;'+
     'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
     'void main(){vec4 c=texture2D(tDiffuse,vUv);float d=length((vUv-0.5)*vec2(1.0,0.9));'+
+    'vec3 w=c.rgb*vec3(1.04,1.0,0.95)+vec3(0.02,0.012,0.0);w=mix(vec3(dot(w,vec3(0.3,0.59,0.11))),w,0.92);w=1.0-(1.0-w)*0.97;c.rgb=mix(c.rgb,w,warm);'+
     'c.rgb*=1.0-amt*smoothstep(0.3,0.78,d);c.rgb+=(h(vUv*vec2(1733.0,947.0)+seed)-0.5)*grain;gl_FragColor=c;}'};
+const BEAUTY={uniforms:{tDiffuse:{value:null},px:{value:new THREE.Vector2(1/1000,1/1000)},amt:{value:1}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 px;uniform float amt;varying vec2 vUv;'+
+    'void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 acc=vec3(0.0);float wsum=0.0;vec3 glow=vec3(0.0);'+
+    'for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){vec2 o=vec2(float(i),float(j));vec3 s=texture2D(tDiffuse,vUv+o*px*1.6).rgb;'+
+      'float w=exp(-dot(o,o)/8.0)*exp(-dot(s-c.rgb,s-c.rgb)/(2.0*0.0036));acc+=s*w;wsum+=w;glow+=texture2D(tDiffuse,vUv+o*px*5.0).rgb;}'+
+    'vec3 sm=acc/wsum;glow/=49.0;'+
+    'float sk=smoothstep(0.02,0.10,c.r-c.b)*smoothstep(0.42,0.1,abs((c.g-c.b)/max(c.r-c.b,0.001)-0.45))*smoothstep(0.25,0.5,c.r);'+   // skin tones
+    'vec3 o=mix(c.rgb,sm,amt*(0.25+0.6*sk));'+                      // smooth skin, keep hair and fabric detail
+    'o=1.0-(1.0-o)*(1.0-glow*0.13*amt);'+                           // soft dreamy glow
+    'o=mix(o,o*vec3(1.025,1.0,1.0)+vec3(0.012,0.006,0.008),amt*sk);'+  // a touch of healthy warmth on skin
+    'gl_FragColor=vec4(o,c.a);}'};
+let beauty=null;
 function photoComposer(){if(pc)return pc;
   const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4});
   pc=new EffectComposer(renderer,rt);pc.addPass(new RenderPass(scene,camera));
+  bokeh=new BokehPass(scene,camera,{focus:3,aperture:0.0012,maxblur:0.009});bokeh.enabled=false;pc.addPass(bokeh);
   pc.addPass(new UnrealBloomPass(new THREE.Vector2(512,512),0.16,0.55,0.86));
-  pc.addPass(new OutputPass());vig=new ShaderPass(FINISH);pc.addPass(vig);return pc}
+  pc.addPass(new OutputPass());beauty=new ShaderPass(BEAUTY);beauty.enabled=false;pc.addPass(beauty);vig=new ShaderPass(FINISH);pc.addPass(vig);return pc}
 function backdrop(hex){ // seamless studio sweep: lit centre falling off to the edges
   const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
   const base=new THREE.Color(hex),hi=base.clone().lerp(new THREE.Color('#ffffff'),0.28),lo=base.clone().multiplyScalar(0.72);
@@ -574,19 +676,26 @@ function backdrop(hex){ // seamless studio sweep: lit centre falling off to the 
   g.fillStyle=gr;g.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 let bgTex=null;
 function setBackground(){ground.material.color.set(S.bg).multiplyScalar(0.9);if(bgTex){bgTex.dispose();bgTex=null}
-  if(photo){bgTex=backdrop(S.bg);scene.background=bgTex}else scene.background=new THREE.Color(S.bg)}
-function setPhoto(on){photo=on;stage.classList.toggle('photo',on);const b=el('photo');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+  if(scenic()){const k=psc();const t=sceneTex[k]||(sceneTex[k]=paintScene(k));coverFit(t);scene.background=t}
+  else if(photo||S.style==='dreamy'){bgTex=backdrop(S.bg);scene.background=bgTex}else scene.background=new THREE.Color(S.bg)}
+function setLens(fov){if(camera.fov===fov)return;const k=Math.tan(camera.fov/2*Math.PI/180)/Math.tan(fov/2*Math.PI/180);
+  camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);camera.fov=fov;camera.updateProjectionMatrix();camTween=null}
+function setPhoto(on){photo=on;setLens(on?20:30);stage.classList.toggle('photo',on);const b=el('photo');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
   el('snap').textContent=on?'Save HD photo':'Snapshot';
-  key.intensity=on?3.1:2.7;key.color.set(on?0xfff0e2:0xffeedd);key.shadow.radius=on?7:4;key.shadow.intensity=on?0.8:0.72;
+  key.intensity=on?3.1:2.7;key.color.set(on?0xfff0e2:0xffeedd);key.shadow.radius=on?7:4;key.shadow.intensity=on?0.68:0.62;
   key.shadow.mapSize.set(4096,4096);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}
   rim.intensity=on?2.3:1.4;fill.intensity=on?0.95:0.6;floor.material.opacity=on?0.3:0.22;
   scene.environmentIntensity=on?0.85:0.7;renderer.toneMappingExposure=on?1.1:1.05;
   if(mats.Body){mats.Body.sheen=on?0.5:0.35}
   renderer.setPixelRatio(on?Math.min(Math.max(devicePixelRatio,1)*1.5,2.5):Math.min(devicePixelRatio,2));
-  if(on)photoComposer();setBackground();if(!on)setQuality();resize()}
-const draw=()=>{if(photo&&pc){vig.uniforms.seed.value=(vig.uniforms.seed.value+0.37)%10;pc.render()}else if(hq&&composer)composer.render();else renderer.render(scene,camera)};
+  if(on)photoComposer();setBackground();if(!on){setQuality();applyStyle()}applyPhotoScene();renderScenes();resize()}
+function renderScenes(){const box=el('scenes');box.innerHTML='';for(const [v,l] of PSCENES){const b=document.createElement('button');b.type='button';b.textContent=l;b.className=psc()===v?'on':'';
+  b.onclick=()=>{S.pscene=v;save();setBackground();applyPhotoScene();setPhoto(true)};box.appendChild(b)}}
+const draw=()=>{if(photo&&pc){vig.uniforms.seed.value=(vig.uniforms.seed.value+0.37)%10;if(bokeh&&bokeh.enabled)bokeh.uniforms.focus.value=camera.position.distanceTo(controls.target);pc.render()}else if(S.style==='dreamy'&&dc)dc.render();else if(hq&&composer)composer.render();else renderer.render(scene,camera)};
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}
-  if(pc){pc.setPixelRatio(renderer.getPixelRatio());pc.setSize(w,h)}}
+  if(pc){pc.setPixelRatio(renderer.getPixelRatio());pc.setSize(w,h)}
+  if(scenic()&&scene.background&&scene.background.userData&&scene.background.userData.aspect)coverFit(scene.background);
+  if(dc){dc.setPixelRatio(renderer.getPixelRatio());dc.setSize(w,h)}}
 const ro=new ResizeObserver(resize); ro.observe(stage);
 {const app=document.querySelector('.app'),pb=document.getElementById('panelBtn');
  const setP=open=>{app.classList.toggle('collapsed',!open);pb.textContent=open?'Hide options':'Options';pb.setAttribute('aria-expanded',open)};
@@ -607,10 +716,15 @@ let model,body,baseIdx,origIndex,meta,pieces={},clips={},tween=null,camTween=nul
 
 function el(id){return document.getElementById(id)}
 function opts(id,list,cur,fn){const box=el(id);box.innerHTML='';list.forEach(([v,label])=>{const b=document.createElement('button');b.type='button';b.className='opt'+(v===cur?' on':'');b.textContent=label;b.dataset.v=v;b.onclick=()=>fn(v);box.appendChild(b)})}
-function sws(id,list,cur,fn,disabled){const box=el(id);box.innerHTML='';list.forEach(([v,label])=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v===cur?' on':'');b.style.background=v;b.title=label;b.setAttribute('aria-label',label);b.disabled=!!disabled;b.onclick=()=>fn(v);box.appendChild(b)})}
+function sws(id,list,cur,fn,disabled){const box=el(id);box.innerHTML='';list.forEach(([v,label])=>{const b=document.createElement('button');b.type='button';b.className='sw'+(v===cur?' on':'');b.style.background=SWBG[v]||v;b.title=label;b.setAttribute('aria-label',label);b.disabled=!!disabled;b.onclick=()=>fn(v);box.appendChild(b)})}
 
+function pickAv(id){const cur=S.av||'mia';if(id===cur)return;S.looks=Object.assign({},S.looks);const o={};for(const k of AVKEYS)o[k]=S[k];S.looks[cur]=JSON.parse(JSON.stringify(o));
+  const first=!S.looks[id];S.av=id;Object.assign(S,JSON.parse(JSON.stringify(AVPRE[id])),JSON.parse(JSON.stringify(S.looks[id]||{})));if(first&&FIRSTFIT[id])Object.assign(S,FIRSTFIT[id]);
+  figMorphs();renderUI();apply()}
 function renderUI(){
-  opts('o-dress',DRESSES,S.dress||'',v=>{S.dress=v;apply()});
+  opts('o-av',AVATARS,S.av||'mia',pickAv);
+  opts('o-style',STYLES,S.style||'natural',v=>{S.style=v;apply()});
+  opts('o-dress',DRESSES,S.dress||'',v=>{if(v==='Dress_Party'&&S.dress!==v)S.dressC='#e8cfa8';S.dress=v;apply()});
   sws('s-dress',DRESSC,S.dressC||DRESSC[0][0],v=>{S.dressC=v;apply()},!S.dress);
   opts('o-top',TOPS,S.dress?'':S.top,v=>{S.top=v;S.dress='';apply()});
   const printable=S.top==='Top_Tee'||S.top==='Top_CropTee';
@@ -625,6 +739,7 @@ function renderUI(){
   opts('o-legs',LEGS,S.legs,v=>{S.legs=v;apply()});
   sws('s-legs',LEGC,S.legC,v=>{S.legC=v;apply()},!S.legs);
   opts('o-shoes',SHOES,S.shoes,v=>{S.shoes=v;apply()});
+  sws('s-shoe',SHOEC,(S.shoeCs||{})[S.shoes]||'orig',v=>{S.shoeCs=Object.assign({},S.shoeCs,{[S.shoes]:v});apply()},!S.shoes);
   opts('o-pose',POSES.filter(p=>clips[p]||!model).map(p=>[p,p]),S.cpose?'':S.pose,v=>{pickPose(v,'');renderUI()});
   renderMyPoses();
   renderAdj();
@@ -636,6 +751,7 @@ function renderUI(){
   opts('o-hair',HAIRS,S.hair,v=>{S.hair=v;apply()});
   sws('s-hair',HAIRC,S.hairC,v=>{S.hairC=v;apply()});
   sws('s-skin',SKINC,S.skinC,v=>{S.skinC=v;apply()});
+  sws('s-eye',EYEC,S.eyeC||EYEC[0][0],v=>{S.eyeC=v;apply()});
   el('legLen').value=S.legLen||0;el('legVal').textContent='+'+(S.legLen||0)+'%';
   el('legLen').oninput=e=>{S.legLen=+e.target.value;el('legVal').textContent='+'+S.legLen+'%';apply()};
   const lwTxt=v=>v===0?'natural':(v<0?'slimmer '+(-v*10)+'%':'fuller '+(v*10)+'%');
@@ -650,6 +766,63 @@ function renderUI(){
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['clothes','pose','style'].forEach(t=>el('p-'+t).hidden=t!==b.dataset.tab)});
 
 function setColor(m,hex){if(m)m.color.set(hex)}
+// Hair shading in the style of film and game hair (Kajiya-Kay): two highlights that run ALONG the strands, a sharp
+// white one and a softer one tinted by the hair colour, plus strand-to-strand variation. The strand direction comes
+// from the cards' texture direction (root to tip), worked out per pixel, so no extra data is needed.
+const HAIRU={uHairSpec:{value:1}};
+function hairShader(P){Object.assign(P,{roughness:0.72,specularIntensity:0.12,sheen:0.2,sheenRoughness:0.5,envMapIntensity:0.45});P.sheenColor.set('#6a5244');
+  P.onBeforeCompile=sh=>{Object.assign(sh.uniforms,HAIRU);sh.fragmentShader='uniform float uHairSpec;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+#if defined( USE_MAP ) && NUM_DIR_LIGHTS > 0
+{ vec3 hN=normalize(normal); vec3 hV=normalize(vViewPosition);
+  vec3 dp1=dFdx(-vViewPosition), dp2=dFdy(-vViewPosition); vec2 du1=dFdx(vMapUv), du2=dFdy(vMapUv);
+  vec3 tr=cross(dp2,hN)*du1.y+cross(hN,dp1)*du2.y; float tl=length(tr);
+  vec3 hT= tl>1e-7 ? tr/tl : normalize(cross(hN,vec3(0.0,1.0,0.0))+vec3(1e-3));
+  float sv=fract(sin(floor(vMapUv.x*900.0)*12.9898)*43758.5453);
+  vec3 sp=vec3(0.0);
+  for(int i=0;i<NUM_DIR_LIGHTS;i++){ vec3 L=directionalLights[i].direction; vec3 H=normalize(L+hV);
+    float d1=dot(normalize(hT+hN*(-0.10+0.06*sv)),H), d2=dot(normalize(hT+hN*(0.14+0.06*sv)),H);
+    float s1=pow(sqrt(max(1.0-d1*d1,0.0)),110.0), s2=pow(sqrt(max(1.0-d2*d2,0.0)),22.0);
+    float at=smoothstep(-0.15,0.3,dot(hN,L));
+    sp+=directionalLights[i].color*at*(s1*0.28+s2*0.22*(0.35+0.65*sv)*min(diffuseColor.rgb*2.5,vec3(1.0))); }
+  if(!any(isnan(sp))) outgoingLight+=sp*uHairSpec;
+  outgoingLight*=0.86+0.26*sv; outgoingLight=max(outgoingLight,vec3(0.0)); }
+#endif
+#include <opaque_fragment>`)};
+  P.customProgramCacheKey=()=>'hairKK'}
+const eyeTex={};let eyeOrig=null;
+function setEye(c){const m=mats.Eyes;if(!m||!m.map)return;if(!eyeOrig)eyeOrig=m.map;const url=EYETEX[c];let t=eyeOrig;
+  if(url){t=eyeTex[url];if(!t){t=eyeTex[url]=new THREE.TextureLoader().load(url);t.flipY=eyeOrig.flipY;t.colorSpace=eyeOrig.colorSpace;t.channel=eyeOrig.channel;t.anisotropy=eyeOrig.anisotropy;t.wrapS=eyeOrig.wrapS;t.wrapT=eyeOrig.wrapT}}
+  if(m.map!==t){m.map=t;m.needsUpdate=true}}
+// party dress: sequinned fabric that catches the light, worn as a strapless top over the mini skirt
+let SPK=null;
+function sparkleMat(){const M=new THREE.MeshPhysicalMaterial({color:'#e8cfa8',roughness:0.3,metalness:0.3,sheen:0.8,sheenRoughness:0.35,sheenColor:new THREE.Color('#ffffff'),iridescence:0.35,iridescenceIOR:1.4,clearcoat:0.35,clearcoatRoughness:0.2,side:THREE.DoubleSide});
+  M.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;');
+    sh.fragmentShader='varying vec3 vSP;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 cl=floor(vSP*700.0);float h=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);'+
+      'float tw=fract(h*91.7+dot(normal,vec3(2.3,3.1,1.7))*3.0);float sp=smoothstep(0.965,1.0,tw)*step(0.5,h);outgoingLight+=sp*(diffuseColor.rgb*0.7+0.5)*2.2;}\n#include <opaque_fragment>')};
+  M.customProgramCacheKey=()=>'sparkle';return M}
+function applyParty(){if(!SPK)return;const on=S.dress==='Dress_Party';SPK.color.set(S.dressC||'#e8cfa8');
+  if(pieces.Bottom_Mini)pieces.Bottom_Mini.traverse(c=>{if(!c.isMesh)return;if(!c.userData.om)c.userData.om=c.material;c.material=on?SPK:c.userData.om})}
+// Dreamy glow: soft bloom, warm pastel light and a smooth luminous skin finish
+const DREAM={uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 g=c.rgb*vec3(1.02,0.99,1.03)+vec3(0.022,0.016,0.03);'+
+    'g=1.0-(1.0-g)*0.975;float d=length((vUv-0.5)*vec2(1.0,0.9));g*=1.0-0.10*smoothstep(0.35,0.8,d);gl_FragColor=vec4(g,c.a);}'};
+let dc=null;
+function dreamyComposer(){if(dc)return dc;const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4});
+  dc=new EffectComposer(renderer,rt);dc.addPass(new RenderPass(scene,camera));dc.addPass(new UnrealBloomPass(new THREE.Vector2(512,512),0.22,0.55,0.97));
+  dc.addPass(new OutputPass());dc.addPass(new ShaderPass(DREAM));resize();return dc}
+let bodySheen0=null;
+function applyStyle(){const d=S.style==='dreamy';if(d)dreamyComposer();if(photo)return;
+  key.color.set(d?0xfff1e8:0xffeedd);fill.intensity=d?0.9:0.6;key.shadow.intensity=d?0.5:0.72;hemi.intensity=d?1.15:0.8;renderer.toneMappingExposure=d?1.0:1.05;
+  const B=mats.Body;if(B){if(!bodySheen0)bodySheen0=B.sheenColor.clone();const ns=d?0.08:(hq?0.3:0.22);if(B.normalMap)B.normalScale.set(ns,ns);
+    B.emissiveIntensity=d?0.09:0.07;B.sheen=d?0.6:0.35;B.sheenColor.copy(d?new THREE.Color('#ffd9d6'):bodySheen0)}}
+// shoe colours: plain parts take the colour directly; printed sneakers keep their shading and stitching, recoloured by brightness
+function applyShoeColor(){for(const [n] of SHOES){if(!n||!pieces[n])continue;const c=(S.shoeCs||{})[n]||'orig';
+  pieces[n].traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){const u=m.userData;if(u.orig===undefined)u.orig=m.color.getHex();
+    if(m.map){if(!u.tint){u.tint={uTint:{value:new THREE.Color()},uTK:{value:0}};const prev=m.onBeforeCompile,pk=m.customProgramCacheKey;
+        m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);Object.assign(sh.uniforms,u.tint);sh.fragmentShader='uniform vec3 uTint;\nuniform float uTK;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(0.299,0.587,0.114));diffuseColor.rgb=mix(diffuseColor.rgb,uTint*clamp(l*1.3,0.0,1.0),uTK);}')};
+        m.customProgramCacheKey=()=>'shoetint'+(pk?pk.call(m):'');m.needsUpdate=true}
+      if(c==='orig')u.tint.uTK.value=0;else{u.tint.uTint.value.set(c);u.tint.uTK.value=1}}
+    else m.color.set(c==='orig'?u.orig:c)}})}}
 function apply(){
   if(model){
     const dp=DRESSPARTS[S.dress];
@@ -659,7 +832,7 @@ function apply(){
     for(const t of ['Top_Tee','Top_CropTee']){const m=mats[t];if(!m)continue;
       if(S.print==='floral'&&floralTex[t]){m.map=floralTex[t];m.color.set('#ffffff')}else{m.map=plainMaps[t];m.color.set(S.topC)}m.needsUpdate=true}
     for(const b of BOTTOMS) if(b[0]!=='Bottom_Plaid') setColor(mats[b[0]],S.botC);
-    setColor(mats.Top_Blouse,S.topC);
+    setColor(mats.Top_Blouse,S.topC);applyShoeColor();setEye(S.eyeC||EYEC[0][0]);applyParty();applyStyle();
     for(const n of ['Dress_Bodice','Bottom_DressSkirt'])setColor(mats[n],S.dressC||DRESSC[0][0]);
     if(mats.Legwear_Hose&&mats.Legwear_Hose.userData.u){const u=mats.Legwear_Hose.userData.u;u.uHose.value.set(S.legC);   // sheerness per shade
       u.uK.value=S.legC==='#e9c7ae'?0.30:(S.legC==='#2a2a2e'?0.78:0.55);u.uEdge.value=S.legC==='#f6f5f2'?0.93:0.8}
@@ -669,7 +842,7 @@ function apply(){
     if(heelState)model.position.y=heelState.lift+baseY();else model.position.y=baseY();
     mask(vis);
   }
-  setBackground(); stage.style.background=S.bg;
+  setBackground(); stage.style.background=S.bg;applyPhotoScene();
   renderUI(); save();
 }
 
@@ -715,7 +888,7 @@ function buildPoses(anims){
 }
 let curPose=null,prevPose=null;
 function figMorphs(){const v=(S.legW||0)/10;for(const m of morphMeshes){const d=m.morphTargetDictionary,inf=m.morphTargetInfluences;
-  if(d.fig_legs_slim!==undefined)inf[d.fig_legs_slim]=Math.max(0,-v);if(d.fig_legs_wide!==undefined)inf[d.fig_legs_wide]=Math.max(0,v);if(d.fig_waist_slim!==undefined)inf[d.fig_waist_slim]=(S.waist??7)/10;for(const [f] of FACES)if(f&&d[f]!==undefined)inf[d[f]]=S.face===f?1:0;
+  if(d.fig_legs_slim!==undefined)inf[d.fig_legs_slim]=Math.max(0,-v);if(d.fig_legs_wide!==undefined)inf[d.fig_legs_wide]=Math.max(0,v);if(d.fig_waist_slim!==undefined)inf[d.fig_waist_slim]=(S.waist??7)/10;for(const [f] of FACES)if(f&&d[f]!==undefined)inf[d[f]]=S.face===f?1:0;for(const [a,f] of Object.entries(AVFACE))if(d[f]!==undefined)inf[d[f]]=(S.av||'mia')===a?1:0;
   const fs=S.fs||{};for(const [k] of FSL){const v=(fs[k]||0)/10,p=d['fs_'+k+'_p'],q=d['fs_'+k+'_n'];if(p!==undefined)inf[p]=Math.max(0,v);if(q!==undefined)inf[q]=Math.max(0,-v)}}}
 function setMorphs(e){for(const m of morphMeshes){const d=m.morphTargetDictionary,inf=m.morphTargetInfluences;inf.fill(0);if(d.__fix!==undefined)inf[d.__fix]=1;
   if(prevPose!=null&&d[prevPose]!==undefined)inf[d[prevPose]]+=1-e;if(d[curPose]!==undefined)inf[d[curPose]]+=e}figMorphs()}
@@ -744,6 +917,7 @@ function goView(name,instant){const v=VIEWS.find(x=>x[0]===name);curView=name;re
     else d*=Math.min(1.3,Math.max(1,0.55/asp))}
   let yo=0;
   if(S.pose==='Bike Fall 2'&&name!=='Face'&&name!=='Top'&&name!=='Low angle'){yo=105;ty=0.12;cy=Math.max(cy,1.7)}   // lying down: look from her side, from above
+  d*=Math.tan(15*Math.PI/180)/Math.tan(camera.fov/2*Math.PI/180);   // same framing whatever the lens
   const a=(v[1]+yo)*Math.PI/180,pos=new THREE.Vector3(Math.sin(a)*d+tx,cy,Math.cos(a)*d+tz),tgt=new THREE.Vector3(tx,ty,tz);
   if(instant){camera.position.copy(pos);controls.target.copy(tgt);return}
   camTween={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt}}
@@ -766,11 +940,28 @@ controls.addEventListener('change',()=>{if(document.activeElement!==tilt){sph.se
   const [a,b]=phiRange();tilt.value=Math.round(THREE.MathUtils.clamp((sph.phi-a)/(b-a),0,1)*100)}});
 el('spin').onclick=()=>{controls.autoRotate=!controls.autoRotate;controls.autoRotateSpeed=2.2;el('spin').classList.toggle('on',controls.autoRotate)};
 el('photo').onclick=()=>setPhoto(!photo);
-el('snap').onclick=()=>{
-  if(photo){const pr=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(pr*2,4));resize();draw();  // render the photo at double resolution
-    el('shot').src=canvas.toDataURL('image/png');renderer.setPixelRatio(pr);resize()}
-  else{draw();el('shot').src=canvas.toDataURL('image/png')}
-  el('modal').hidden=false;el('closeShot').focus()};
+let shotBlob=null;
+function capture(){const W=canvas.width,H=canvas.height;
+  const acc=document.createElement('canvas');acc.width=W;acc.height=H;const g=acc.getContext('2d');
+  const N=photo?8:1,J=[[0,0],[.5,.25],[-.25,.5],[.25,-.5],[-.5,-.25],[.375,.375],[-.375,-.125],[.125,-.375]];
+  if(photo&&beauty){beauty.enabled=true;beauty.uniforms.px.value.set(1/W,1/H);vig.uniforms.grain.value=0.012}
+  for(let i=0;i<N;i++){if(N>1)camera.setViewOffset(W,H,J[i][0],J[i][1],W,H);draw();g.globalAlpha=1/(i+1);g.drawImage(canvas,0,0)}   // sub-pixel jitter: clean edges on hair and lashes
+  camera.clearViewOffset();if(beauty){beauty.enabled=false;vig.uniforms.grain.value=0.022}
+  return acc}
+el('snap').onclick=()=>{let acc;
+  if(photo){const pr=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(pr*2,MOBILE?3:4));resize();acc=capture();renderer.setPixelRatio(pr);resize()}   // double resolution
+  else acc=capture();
+  el('shot').src=acc.toDataURL('image/jpeg',0.93);acc.toBlob(b=>{shotBlob=b},'image/jpeg',0.93);
+  el('shotNote').textContent='Tap Save, then Save Image to add it to your Photos.';
+  el('modal').hidden=false;el('saveShot').focus()};
+let dlNS;(async()=>{try{dlNS=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dlNS=null}})();
+el('saveShot').onclick=async()=>{const blob=shotBlob||await (await fetch(el('shot').src)).blob();const note=el('shotNote');
+  const name='dress-up-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.jpg';
+  if(dlNS){try{await dlNS.save({filename:name,data:blob});note.textContent='Saved. In the share sheet, Save Image puts it in your Photos.';return}   // Claude app: opens the phone's share sheet
+    catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){note.textContent='One moment, then tap Save again.';return}}}
+  try{const file=new File([blob],name,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Dress-Up Studio photo'});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  note.textContent='Press and hold the picture, then choose Save to Photos.'};
 el('closeShot').onclick=()=>el('modal').hidden=true;
 // ---- Studio photos: pre-rendered path-traced stills ----
 const STUDIO=[['hands_on_hips','Hands on Hips · white blouse, periwinkle mini'],['kneeling','Kneeling · white blouse, red plaid skirt'],
@@ -849,7 +1040,8 @@ function upgrade(n,m){
       'float hoseF=pow(1.0-abs(dot(normalize(normal),normalize(vViewPosition))),1.7);\n'+
       'diffuseColor.a=clamp(mix(diffuseColor.a*0.75,diffuseColor.a*1.75,hoseF),0.0,0.97);\n'+
       'outgoingLight*=mix(1.0,0.82,hoseF);\n#include <opaque_fragment>')};P.customProgramCacheKey=()=>'hose'}
-  else if(/Hair/.test(n)){Object.assign(P,{roughness:0.42,sheen:0.4,sheenRoughness:0.3});P.sheenColor.set('#8a6a55')}
+  else if(n==='Hair_long01'||n==='Hair_bangs'){hairShader(P)}   // strand cards: real hair highlights that run along each strand
+  else if(/Hair/.test(n)){Object.assign(P,{roughness:0.55,sheen:0.35,sheenRoughness:0.35,specularIntensity:0.35});P.sheenColor.set('#8a6a55')}
   else if(n==='Eyelashes'){P.color.set('#000000')}
   else return m;
   return P}
@@ -859,7 +1051,7 @@ Promise.all([fetch('meta.json').then(r=>{__d('meta '+r.status+' '+r.url.slice(-4
   loadGLB().then(buf=>new Promise((res,rej)=>loader.parse(buf,'model/',g=>{__d('gltf parsed');res(g)},rej))),
   loadTex('tex/tee_floral.jpg'),loadTex('tex/crop_floral.jpg')]).then(([m,gltf,teeF,cropF])=>{
   meta=m; model=gltf.scene; floralTex={Top_Tee:teeF,Top_CropTee:cropF};
-  const want=['Body','Eyes','Eyebrows','Eyelashes',...TOPS.map(t=>t[0]),...BOTTOMS.map(t=>t[0]),...HAIRS.map(t=>t[0]),'Hair_bangs','Dress_Bodice','Bottom_DressSkirt','Shoes_shoes05','Shoes_shoes06','Shoes_sandals','Shoes_clear','Legwear_Hose','Prop_Box','Prop_Broom','Prop_Club','Prop_Stool','Prop_Bike','Prop_BikeFall','Prop_BikeFall2','Prop_Line'];
+  const want=['Body','Eyes','Eyebrows','Eyelashes',...TOPS.map(t=>t[0]),...BOTTOMS.map(t=>t[0]),...HAIRS.map(t=>t[0]),'Hair_bangs','Dress_Bodice','Dress_PartyTop','Bottom_DressSkirt','Shoes_shoes05','Shoes_shoes06','Shoes_sandals','Shoes_clear','Legwear_Hose','Prop_Box','Prop_Broom','Prop_Club','Prop_Stool','Prop_Bike','Prop_BikeFall','Prop_BikeFall2','Prop_Line'];
   for(const n of want){const o=model.getObjectByName(n);if(!o)continue;pieces[n]=o;
     o.traverse(c=>{if(!c.isMesh)return;c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false;
       c.material=c.material.clone();mats[n]=c.material;
@@ -867,13 +1059,15 @@ Promise.all([fetch('meta.json').then(r=>{__d('meta '+r.status+' '+r.url.slice(-4
       if(n==='Hair_long01'||n==='Hair_bangs'){c.material.alphaTest=0.3;c.material.alphaToCoverage=true}   // strand cards: soft, wispy edges
       if(/Top_|Bottom_/.test(n)){c.material.side=THREE.DoubleSide}
       c.material=upgrade(n,c.material);mats[n]=c.material;
-      if(/Eyebrows|Eyelashes/.test(n)){c.material.alphaTest=0.04;c.material.transparent=true;c.material.depthWrite=false;c.renderOrder=2}   // soft, full brows and lashes
+      if(/Eyebrows|Eyelashes/.test(n)){c.material.alphaTest=n==='Eyebrows'?0.01:0.04;c.material.transparent=true;c.material.depthWrite=false;c.renderOrder=2}   // soft, full brows and lashes
       if(/^Bottom_Tutu/.test(n)||n==='Legwear_Hose')c.castShadow=false;
       if(n==='Body'){body=c}
       if(c.morphTargetDictionary&&Object.keys(c.morphTargetDictionary).length)morphMeshes.push(c)})}
   for(const t of ['Top_Tee','Top_CropTee']) if(mats[t]) plainMaps[t]=mats[t].map;
   addMasked(body);
   for(const [n,g] of Object.entries(pieces))if(FIXRE.test(n))g.traverse(c=>{if(c.isMesh)addFixSlot(c)});
+  addRim(mats.Body,RIM_SKIN,'3.0');for(const h of [...HAIRS.map(h=>h[0]),'Hair_bangs','Hair_long01'])if(pieces[h])pieces[h].traverse(c=>{if(c.isMesh)for(const m of [].concat(c.material))addRim(m,RIM_HAIR,'5.0')});
+  SPK=sparkleMat();if(pieces.Dress_PartyTop)pieces.Dress_PartyTop.traverse(c=>{if(c.isMesh){c.material=SPK}});mats.Dress_PartyTop=SPK;
   if(pieces.Legwear_Hose){                // pantyhose: her own skin seen through a tinted knit, drawn as one opaque surface
     const bm=mats.Body,base=new Set();     // (the skin underneath is hidden, so nothing can poke through at the knees and hips)
     pieces.Legwear_Hose.traverse(c=>{if(!c.isMesh)return;
@@ -914,7 +1108,7 @@ Promise.all([fetch('meta.json').then(r=>{__d('meta '+r.status+' '+r.url.slice(-4
 
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
-  stepPose(dt); applyHeels(); updateContact();
+  stepPose(dt); applyHeels(); updateContact();driftParticles(dt,clock.elapsedTime);
   if(camTween){camTween.t=Math.min(1,camTween.t+dt/0.7);const e=1-Math.pow(1-camTween.t,3);
     camera.position.lerpVectors(camTween.p0,camTween.p1,e);controls.target.lerpVectors(camTween.t0,camTween.t1,e);if(camTween.t>=1)camTween=null}
   controls.update();
