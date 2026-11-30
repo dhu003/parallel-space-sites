@@ -569,7 +569,7 @@ function hqComposer(){if(composer)return composer;
   const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));
   gtao=new GTAOPass(scene,camera,2,2);gtao.updateGtaoMaterial({radius:0.06,distanceExponent:1.4,thickness:1,scale:1.0,samples:16});
-  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.35;
+  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});gtao.blendIntensity=0.45;
   // see-through pieces (hair cards, tutus, sheer tops) stay out of the shading pass so they don't smear
   const ro=gtao.renderOverride.bind(gtao);gtao.renderOverride=(r,m,t,c,a)=>{const hid=[];
     scene.traverse(o=>{if(o.isMesh&&o.visible){const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.some(x=>x&&(x.transparent||x.alphaTest>0||x.alphaToCoverage))){o.visible=false;hid.push(o)}}});
@@ -896,7 +896,7 @@ function figMorphs(){const v=(S.legW||0)/10;for(const m of morphMeshes){const d=
   if(d.fig_legs_slim!==undefined)inf[d.fig_legs_slim]=Math.max(0,-v);if(d.fig_legs_wide!==undefined)inf[d.fig_legs_wide]=Math.max(0,v);if(d.fig_waist_slim!==undefined)inf[d.fig_waist_slim]=(S.waist??7)/10;for(const [f] of FACES)if(f&&d[f]!==undefined)inf[d[f]]=S.face===f?1:0;for(const [a,f] of Object.entries(AVFACE))if(d[f]!==undefined)inf[d[f]]=(S.av||'mia')===a?1:0;
   const fs=S.fs||{};for(const [k] of FSL){const v=(fs[k]||0)/10,p=d['fs_'+k+'_p'],q=d['fs_'+k+'_n'];if(p!==undefined)inf[p]=Math.max(0,v);if(q!==undefined)inf[q]=Math.max(0,-v)}}}
 function setMorphs(e){for(const m of morphMeshes){const d=m.morphTargetDictionary,inf=m.morphTargetInfluences;inf.fill(0);if(d.__fix!==undefined)inf[d.__fix]=1;
-  const sP=(n)=> (n==='Playful Kick'&&(m.name==='Body'||m===body)) ? 0.35 : 1;
+  const sP=(n)=> (n==='Playful Kick'&&(m.name==='Body'||m===body)) ? 0.35 : (n==='Resting on Knees' ? 0.6 : 1);
   if(prevPose!=null&&d[prevPose]!==undefined)inf[d[prevPose]]+=(1-e)*sP(prevPose);if(d[curPose]!==undefined)inf[d[curPose]]+=e*sP(curPose)}figMorphs()}
 function setPose(name,instant){const L=clips[name];if(!L)return;prevPose=instant?null:curPose;curPose=name;
   tween={t:instant?1:0,items:L.map(([n,k,v])=>[n,k,k==='q'?n.quaternion.clone():n.position.clone(),v])};}
@@ -1029,7 +1029,7 @@ function upgrade(n,m){
   if(n==='Body'){Object.assign(P,{roughness:0.56,sheen:0.35,sheenRoughness:0.6,specularIntensity:0.36});P.sheenColor.set('#ffe4e1');
     const dn=new THREE.TextureLoader().load('model/skin_detail_n.png');dn.wrapS=dn.wrapT=THREE.RepeatWrapping;dn.repeat.set(28,28);
     dn.anisotropy=4;P.normalMap=dn;P.normalScale=new THREE.Vector2(0.22,0.22);   // fine pores / micro relief
-    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.10;   // faint warmth in the shadows (light passing through skin)
+    P.emissive.set('#b8685a');P.emissiveMap=P.map;P.emissiveIntensity=0.08;   // faint warmth in the shadows (light passing through skin)
     P.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
       THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
       '{ float nl = dot( geometryNormal, directLight.direction ); vec3 sc = vec3( 0.45, 0.2, 0.14 );'+
